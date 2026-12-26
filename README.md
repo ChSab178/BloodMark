@@ -26,12 +26,14 @@ Downloads are published on the [GitHub Releases page](https://github.com/ChSab17
 
 Bloodmark is a development release and is not ready for important documents. Available artifacts are unsigned and should be treated as early builds.
 
-| Platform | Artifact |
+| Platform | Downloads |
 |---|---|
-| Linux x86-64 | Portable tarball, DEB, RPM and AppImage |
-| Linux ARM64 | Portable tarball |
-| Windows x64 | Portable ZIP and installer |
-| macOS Apple Silicon | ZIP and DMG |
+| Linux x86-64 | [Tarball](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-0.1.0-linux-x86_64.tar.gz) |
+| Linux ARM64 | [Tarball](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-0.1.0-linux-arm64.tar.gz) |
+| Windows x64 | [Portable ZIP](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-windows-x86_64.zip) or [Installer](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-setup-x64.exe) |
+| macOS Apple Silicon | [ZIP](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-macOS-arm64.zip) or [DMG](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-arm64.dmg) |
+
+[SHA-256 checksums](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/SHA256SUMS.txt)
 
 Platform support and verification limits are listed in [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md).
 
