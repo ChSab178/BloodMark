@@ -33,7 +33,7 @@ if ! command -v xdotool >/dev/null || ! xdotool version >/dev/null 2>&1; then
     sleep 3
     cat "$scratch/editor.log"
     kill -0 "$app"
-    import -window root verification/screenshots/initial.png
+    import -window root verification/screenshots/smoke.png
     exit
 fi
 for i in {1..200}; do
@@ -54,6 +54,62 @@ shot() {
 }
 key() { xdotool key --clearmodifiers "$@"; sleep .2; }
 click() { xdotool mousemove --window "$id" "$1" "$2" click 1; sleep .2; }
+if [[ ${1:-} == stress ]]; then
+    click 535 144
+    echo "cycles RSS_KiB HWM_KiB"
+    for ((i=0;i<=100;i++)); do
+        if ((i%10==0)); then
+            sleep .35
+            awk -v n="$i" '/VmHWM/{h=$2}/VmRSS/{print n,$2,h}' "/proc/$app/status"
+        fi
+        if (( i == 100 )); then break; fi
+        xdotool key --delay 35 ctrl+1 ctrl+3 ctrl+2 ctrl+f Escape
+        xdotool mousemove --window "$id" 222 677 click 1
+        xdotool mousemove --window "$id" 530 139 click 1
+        xdotool key --delay 35 a ctrl+z ctrl+shift+z ctrl+z
+        if ((i%5==0)); then
+            xdotool windowsize "$id" 1000 620
+            sleep .15
+            xdotool windowsize "$id" 1122 701
+            sleep .15
+        fi
+    done
+    shot stress
+    cmp "$HOME/notes/Essays/The quiet hours.md" "fixtures/Essays/The quiet hours.md"
+    exit
+fi
+if [[ ${1:-} == recovery ]]; then
+    file="$HOME/notes/Essays/The quiet hours.md"
+    exitcode=0
+    timeout 4 "$bin" > "$scratch/second.log" 2>&1 || exitcode=$?
+    [[ $exitcode == 3 ]] && echo "Second instance refused" || exit 1
+    click 595 499
+    key End
+    xdotool type --delay 80 ' persisted'
+    sleep 1.8
+    grep -q persisted "$file"
+    echo "Autosave wrote named file"
+    printf 'external writer' > "$file"
+    xdotool type --delay 50 ' conflict'
+    sleep 1.7
+    [[ $(cat "$file") == 'external writer' ]]
+    echo "External changes protected"
+    key ctrl+n
+    click 350 137
+    xdotool type --delay 60 'recover me'
+    sleep 1
+    grep -q 'recover me' "$HOME/.bloodmark/session.json"
+    kill -KILL "$app"
+    wait "$app" 2>/dev/null || :
+    "$bin" > "$scratch/restart.log" 2>&1 &
+    app=$!
+    sleep 2
+    id=$(xdotool search --onlyvisible --name Bloodmark|head -1)
+    xdotool windowfocus "$id" windowsize "$id" 1122 701
+    shot recovery
+    echo "Restarted after forced termination"
+    exit
+fi
 if [[ ${1:-} != suite ]]; then
     shot "${1:-smoke}"
     ps -o rss,time,etime -p "$app"

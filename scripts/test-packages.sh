@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$PWD/build/deps/tools/usr/bin:$PATH"
+root=$PWD
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+(
+    cd build/dist
+    sha256sum -c SHA256SUMS
+    tar -C "$work" -xzf Bloodmark-0.1.0-linux-x86_64.tar.gz
+    dpkg-deb -x bloodmark_0.1.0-1_amd64.deb "$work/deb"
+    cd "$work"
+    "$root/build/dist/Bloodmark-x86_64.AppImage" --appimage-extract >/dev/null
+    mkdir rpm
+    cd rpm
+    rpm2cpio "$root/build/dist/bloodmark-0.1.0-1.x86_64.rpm" | cpio -idm
+)
+for spec in bloodmark/bloodmark deb/usr/bin/bloodmark rpm/usr/bin/bloodmark squashfs-root/AppRun; do
+    echo "Launching $spec"
+    BLOODMARK_BIN="$work/$spec" scripts/virtual-display.sh "package-${spec%%/*}"
+done

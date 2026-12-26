@@ -3,11 +3,13 @@ set -eu
 cd "$(dirname "$0")/.."
 test "$(uname -s)" = Darwin
 scripts/offline.sh test
-dir=build/Bloodmark.app/Contents
+stage=$(mktemp -d "$PWD/build/mac.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+dir=$stage/Bloodmark.app/Contents
 mkdir -p "$dir/MacOS" "$dir/Resources"
 scripts/offline.sh release
 cp "build/darwin-$(uname -m)/bloodmark" "$dir/MacOS/bloodmark"
-cp -R assets licenses "$dir/MacOS/"
+cp -R assets licenses "$dir/Resources/"
 mkdir -p build/bloodmark.iconset
 for px in 16 32 128 256 512; do
     sips -z "$px" "$px" assets/bloodmark.png --out "build/bloodmark.iconset/icon_${px}x${px}.png" >/dev/null
@@ -27,6 +29,23 @@ cat > "$dir/Info.plist" <<'PLIST'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-codesign -s - --force build/Bloodmark.app
-ditto -c -k --keepParent build/Bloodmark.app "build/Bloodmark-macOS-$(uname -m).zip"
-hdiutil create -volname Bloodmark -srcfolder build/Bloodmark.app -format UDZO -ov "build/Bloodmark-$(uname -m).dmg"
+plutil -lint "$dir/Info.plist"
+codesign -s - --force "$stage/Bloodmark.app"
+codesign --verify --strict --verbose "$stage/Bloodmark.app"
+ditto -c -k --keepParent "$stage/Bloodmark.app" "build/Bloodmark-macOS-$(uname -m).zip"
+ditto "$stage/Bloodmark.app" build/Bloodmark.app
+hdiutil create -volname Bloodmark -srcfolder "$stage" -format UDZO -ov "build/Bloodmark-$(uname -m).dmg"
+hdiutil verify "build/Bloodmark-$(uname -m).dmg"
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    "$dir/MacOS/bloodmark" "$PWD/fixtures" "$PWD/fixtures/Essays/The quiet hours.md" &
+    app=$!
+    sleep 6
+    if kill -0 "$app" 2>/dev/null; then
+        echo "macOS app process still running after six seconds"
+        kill "$app" || :
+    else
+        result=0
+        wait "$app" || result=$?
+        echo "macOS launch exited $result"
+    fi
+fi

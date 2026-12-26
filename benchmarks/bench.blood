@@ -62,6 +62,18 @@ pub fn benchmark() needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.
         a = std.perf.heap_allocs()
         d.redraw_preview()
         record("flush_preview", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        for _ in 0..20 { d.insert("x") }
+        record("burst_20_deferred",t,a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let visible = rows(d,Settings {},450.0,36)
+        for row in visible {
+            let colors = highlight(d.body.text()[row.start..row.end])
+            if colors.len() > d.body.len() { return }
+        }
+        record("visible_rows_and_syntax",t,a)?
         if i >= 5 { continue }
         t = std.perf.now_ns()
         a = std.perf.heap_allocs()
@@ -106,5 +118,28 @@ pub fn benchmark() needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.
         a = std.perf.heap_allocs()
         if !atomic(path, text) { return }
         record("atomic_write", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let loaded = read(path) ?? ""
+        if loaded.len() != text.len() { return }
+        record("read_utf8",t,a)?
+        let s = App {}
+        s.prefs.root = tmp.path().clone()
+        s.panel = "Search workspace"
+        s.query = "English"
+        let c = ui.Cmds.new<Msg>()
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        start_search(mut s,mut c)
+        for _ in 0..3 { search_step(mut s,1,mut c) }
+        record("workspace_one_file",t,a)?
+        s.themes.list.push(Palette { id:"a", title:"A", light:false })
+        s.themes.list.push(Palette { id:"b", title:"B", light:true })
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        for _ in 0..50 {
+            if !activate(mut s.themes,"a") || !activate(mut s.themes,"b") { return }
+        }
+        record("resolve_100_themes",t,a)?
     }
 }

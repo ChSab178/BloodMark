@@ -2,6 +2,10 @@ name: Native
 on:
   workflow_dispatch:
     inputs:
+      apple:
+        description: Build macOS and probe Intel cross-compilation
+        type: boolean
+        default: false
       windows:
         description: Test Windows only
         type: boolean
@@ -31,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-26","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","windows-2025"]' || '["ubuntu-24.04"]') }}
+        runner: ${{ fromJSON(inputs.apple && '["macos-26"]' || inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-26","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","windows-2025"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -84,6 +88,13 @@ jobs:
       - if: runner.os == 'macOS'
         run: scripts/package-macos.sh 2>&1 | tee build/tests.log
         shell: bash
+      - if: runner.os == 'macOS' && inputs.apple
+        name: Probe Intel target on the Apple Silicon host
+        continue-on-error: true
+        shell: bash
+        run: |
+          scripts/offline.sh intel 2>&1 | tee build/intel.log
+          file build/bloodmark-intel
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -111,6 +122,8 @@ jobs:
           retention-days: 1
           path: |
             build/tests.log
+            build/intel.log
+            build/bloodmark-intel
             build/*.zip
             build/*.dmg
             build/*setup*.exe

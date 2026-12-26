@@ -17,6 +17,10 @@ cd "$temp/src/app"
 mkdir -p "$base/build"
 export BLOOD_DB="$base/build/offline-db"
 case ${1:-test} in
+ intel)
+    test "$(uname -s)" = Darwin
+    "$blood" build bloodmark.main --release --target macos-x64 -o bloodmark-intel
+    cp bloodmark-intel "$base/build/" ;;
  bench)
     cp "$base/benchmarks/bench.blood" measure.blood
     echo "namespace bloodmark.perf" > entry.blood

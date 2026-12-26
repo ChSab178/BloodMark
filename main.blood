@@ -77,7 +77,8 @@ pub fn run(session: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process,
     let r = ui.app.Runner.open<u64, Msg>()
     defer r.close()
     let bin = parent(std.sys.Process.self_path() ?? "")
-    let assets = std.sys.Env.var("BLOODMARK_ASSETS") ?? std.path.join(bin, "assets")
+    let resources = if std.os.macos() && name(bin) == "MacOS" { std.path.join(parent(bin),"Resources") } else { bin.clone() }
+    let assets = std.sys.Env.var("BLOODMARK_ASSETS") ?? std.path.join(resources, "assets")
     language(mut s,assets)
     load_appearance(mut s, parent(session), assets)
     follow_system(mut s)
