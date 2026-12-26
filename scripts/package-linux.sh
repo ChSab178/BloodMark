@@ -6,7 +6,7 @@ base=$PWD
 export PATH="$PWD/build/deps/tools/usr/bin:$PATH"
 temp=$(mktemp -d "$PWD/build/pack.XXXXXXXX")
 trap 'rm -rf "$temp"' EXIT
-out=$PWD/build/dist
+out=${BLOODMARK_DIST:-$PWD/build/dist}
 mkdir -p "$out"
 source_dir=$PWD/build/linux-x86_64
 target=$temp/root/usr/lib/bloodmark
@@ -24,15 +24,15 @@ if command -v dpkg-deb >/dev/null; then
     mkdir "$temp/root/DEBIAN"
     cat > "$temp/root/DEBIAN/control" <<'DEB'
 Package: bloodmark
-Version: 0.1.0-1
+Version: 0.1.0-3
 Architecture: amd64
 Maintainer: Bloodmark <ChSab178@users.noreply.github.com>
 Depends: libc6 (>= 2.38), libwayland-client0, libxkbcommon0, libxcb1, libxcb-randr0, libharfbuzz0b, libfontconfig1, libfreetype6, libvulkan1, libgcc-s1
 Recommends: zenity, xdg-utils
 Description: Native Markdown editor for development testing
 DEB
-    dpkg-deb --root-owner-group -Zxz -z5 --build "$temp/root" "$out/bloodmark_0.1.0-1_amd64.deb"
-    dpkg-deb -x "$out/bloodmark_0.1.0-1_amd64.deb" "$temp/deb"
+    dpkg-deb --root-owner-group -Zxz -z5 --build "$temp/root" "$out/bloodmark_0.1.0-3_amd64.deb"
+    dpkg-deb -x "$out/bloodmark_0.1.0-3_amd64.deb" "$temp/deb"
     cmp "$temp/deb/usr/bin/bloodmark" "$target/bloodmark"
 fi
 if [[ -x build/deps/appimagetool-x86_64.AppImage ]]; then
