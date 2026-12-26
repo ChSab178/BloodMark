@@ -1,0 +1,70 @@
+# Development packages
+
+Use [BUILD.md](BUILD.md) first. Compiler and source archives are build inputs only. Native distributions need their OS runtime libraries. Third-party notices are under licenses/. No publisher license was provided for Bloodmark. Obtain authorization and review the bundled dependency notices before redistribution.
+
+## Linux
+
+```sh
+scripts/renderer.sh
+scripts/offline.sh release
+scripts/package-linux.sh
+(cd build/dist && sha256sum -c SHA256SUMS)
+scripts/test-packages.sh
+```
+
+The x86-64 script strips a staged copy, keeps an unstripped executable in build/, and creates a tarball. Install dpkg-deb and rpmbuild for DEB and RPM. The builder also recognizes checksum-pinned AppImage tools at the following locations. Continuous upstream URLs may roll forward. If the digest changes, review a new pin before execution.
+
+```sh
+mkdir -p build/deps
+curl -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o build/deps/appimagetool-x86_64.AppImage
+curl -fsSL https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o build/deps/runtime-x86_64
+chmod +x build/deps/appimagetool-x86_64.AppImage
+scripts/package-linux.sh
+```
+
+The portable tar layout contains bloodmark/bloodmark, lib, assets and licenses. Unpack into a new user-owned directory. DEB and RPM install under /usr/lib/bloodmark with a /usr/bin link, desktop entry and SVG icon. The menu entry advertises Markdown and text MIME types. It does not change the default editor.
+
+```sh
+mkdir -p "$HOME/.local/opt/bloodmark-0.1"
+tar -xzf build/dist/Bloodmark-0.1.0-linux-x86_64.tar.gz -C "$HOME/.local/opt/bloodmark-0.1"
+"$HOME/.local/opt/bloodmark-0.1/bloodmark/bloodmark"
+```
+
+All four unpacked local artifacts launched in isolated X11. No real host package installation, clean-distro install, FUSE mount, uninstallation or file-association acceptance test was performed. AppImage intentionally uses host graphics and system text libraries. AppStream metadata and Flatpak are outstanding. The RPM has explicit runtime requirements and skips automatic postprocessing. For a package install use the distro package manager and remove with the same manager. Removing a portable directory or uninstalling preserves ~/.bloodmark.
+
+## Windows and Apple
+
+Run scripts/package.ps1 in developer PowerShell to build the native executable, portable ZIP and optionally Inno Setup installer. Unzip everything together and run bloodmark.exe. The installer targets a per-user program folder. Both are unsigned and untested on end-user Windows desktops.
+
+Use scripts/package-macos.sh to prepare the native app, ad hoc signature, ZIP and DMG on macOS. Local ad hoc signing provides no publisher identity or notarization. Do not bypass OS security checks. Platform results and build boundaries are tracked separately in PLATFORM_SUPPORT.md.
+
+## Artifact inventory
+
+Linux, Windows and Apple Silicon packages collected locally are under build/dist/. See [checksums](verification/ARTIFACTS.sha256). Hosted actions expire after one day. The ignored build folder also contains earlier exploratory headless builds. Use only the versioned files listed in the current checksum manifest. Rebuilding can produce different hashes.
+
+## Collect the tested CI outputs
+
+Use the following while the [four hosted artifacts](https://github.com/ChSab178/BloodMark/actions/runs/51953122704) are retained. Choose a fresh download directory for a new run.
+
+```sh
+gh run download 51953122704 -R ChSab178/BloodMark -D build/latest-ci
+python3 verification/tools/check_artifacts.py build/latest-ci
+7z t build/latest-ci/Native-macos-26/build/Bloodmark-arm64.dmg
+```
+
+The archive check reads the executable headers, validates asset and license paths, checks ZIP integrity and checks the test logs. The macOS workflow also runs codesign verification and hdiutil verify. The Windows installer has a 32-bit Inno Setup bootstrapper and contains the x86-64 application. No local Windows or Mac installation was attempted. The [hosted Ubuntu x64 artifact](verification/screenshots/ubuntu-on-fedora.png) also launched on the Fedora virtual desktop. The packaged Linux binary is 2,988,248 bytes after stripping. Its bundled wgpu library is 7,675,432 bytes.
+
+The [archive inspection](verification/hosted-checks.txt) and [checksums](verification/ARTIFACTS.sha256) cover the following application revision 5a7d3af outputs. Sizes are in bytes.
+
+| Filename | Bytes |
+|---|---:|
+| Bloodmark-0.1.0-linux-x86_64.tar.gz | 5,414,116 |
+| Bloodmark-arm64.dmg | 3,140,799 |
+| Bloodmark-macOS-arm64.zip | 2,616,140 |
+| Bloodmark-setup-x64.exe | 4,177,148 |
+| Bloodmark-ubuntu-arm64.tar.gz | 5,737,313 |
+| Bloodmark-ubuntu-x86_64.tar.gz | 5,778,019 |
+| Bloodmark-windows-x86_64.zip | 2,451,432 |
+| Bloodmark-x86_64.AppImage | 5,913,080 |
+| bloodmark-0.1.0-1.x86_64.rpm | 5,392,172 |
+| bloodmark_0.1.0-1_amd64.deb | 3,934,428 |

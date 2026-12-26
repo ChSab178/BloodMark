@@ -1,48 +1,63 @@
 # Verification matrix
 
-Linux x86-64, Blood 0.0.23 (#304e45c1), Clang 23.1.8. Final offline run with the bundled runtime package sources. See [native test output](verification/linux-test.txt), [compiler and lint summary](verification/linux-check.txt), [build](verification/linux-build.txt) and [launch](verification/linux-launch.txt).
+Use disposable workspaces and separate user homes. Reproduce builds via [BUILD.md](BUILD.md) and model timings via [BENCHMARKS.md](BENCHMARKS.md). The [local log](verification/linux-test.txt) records 29 executed and 29 passing native tests. The initial checkout contained 16 passing tests, including cases added after the older 13-test report. [Check and lint](verification/linux-check.txt) completed with 93 advice diagnostics, including vendored UI code. Previous Linux cross-build errors in verification/*-cross-build.txt are historical.
+
+| Feature | Status | Exercise and expectation | Observed result |
+|---|---|---|---|
+| Native model | IMPLEMENTED AND VERIFIED | 350 seeded edits with selection, undo, Unicode and punctuation should agree with full indexing | Pass, line starts, counts and flushed preview text agree |
+| Real text events | IMPLEMENTED AND VERIFIED | Commit English and Urdu, change mode and keep text | Pass in native headless scene |
+| Grapheme editing | IMPLEMENTED AND VERIFIED | Move past and delete complete combining, CJK and joined emoji clusters | Pass for covered examples |
+| GFM tasks | IMPLEMENTED AND VERIFIED | Route a checkbox to the correct original offset, undo and redo | Pass in parser and headless interaction tests |
+| Editing helpers | IMPLEMENTED AND VERIFIED | Check markers, fences, continuation, wrapping, formatting and undo | Pass for covered examples |
+| Find and replace | IMPLEMENTED AND VERIFIED | Replace Unicode, case, word and selection matches, undo as one edit | Pass, desktop [replace dialog](verification/screenshots/replace.png) shows actual results |
+| Files and workspace | IMPLEMENTED AND VERIFIED | Exclusive create, read, save, switch, search nested paths, rename, remove and refuse overwrite | Pass on the tested native hosts |
+| File safety | IMPLEMENTED AND VERIFIED | Reject changed baselines and Linux final symlinks, check private mode and Unicode path | Pass on the tested paths |
+| Autosave | IMPLEMENTED AND VERIFIED | Cycle delay, focus loss, document switch and disabled, then restore a recovered document | Native tests passed for selected triggers, conflicts, persisted mode and no automatic save of untouched recovered content |
+| Theme files | IMPLEMENTED AND VERIFIED | Validate 11 palettes and Ember against schema, sample contrast | [Pass](verification/contrast.txt) for checked pairs. Does not certify accessibility |
+| Recovery | IMPLEMENTED AND VERIFIED | Refuse a second session, persist a named change, protect an external edit, kill the fixture and relaunch | Pass on X11, [log](verification/recovery.txt) and [recovered draft](verification/screenshots/recovery.png) |
+| Themes | IMPLEMENTED AND VERIFIED | Resolve inheritance, reject cycles, invalid colors and oversize input, repeat preview and cancellation 100 times | Pass for covered inputs and selection/undo checks |
+| VS Code subset | IMPLEMENTED AND VERIFIED | Map TextMate and semantic color fixtures, omit external include | Pass for test file only |
+| Theme reload | PARTIALLY IMPLEMENTED | Reload corrupted active theme and preserve current colors | Pass for explicit reload, focus-based refresh needs wider desktop testing |
+| Document actions | IMPLEMENTED AND VERIFIED | Open from row menu and Shift+F10, choose Favorite | X11 [action menu](verification/screenshots/document-actions.png) opens. Bookmark visible in both split views. Original secondary-click attempt failed on X11 |
+| Modal keyboard | IMPLEMENTED AND VERIFIED | Open Settings, navigate with arrows and Escape, open Themes via Enter | First capture exposed blocked keys. Regression test and recapture pass |
+| Native graphics | IMPLEMENTED AND VERIFIED | Xvfb + lavapipe and Cage with DISPLAY unset should draw the actual fixture | Pass on Fedora x86-64. Also inspected Ubuntu hosted X11 screenshots for both architectures |
+| Responsive layout | PARTIALLY IMPLEMENTED | Inspect 800 × 520 and six sizes through 4K plus Xft.dpi 96–240 | Captured, principal panes remain visible. Physical monitor changes and all panels at every size unverified |
+| Packaged Linux content | IMPLEMENTED AND VERIFIED | Extract four formats, verify hashes and launch fixture from each | [Pass](verification/package-tests.txt) on build host only |
+| Export formats | IMPLEMENTED AND VERIFIED | Use Zenity to export Markdown, HTML and text in private X11 | [Pass](verification/actions.txt). Markdown bytes match, HTML includes CSP and heading, text removes emphasis syntax. Separate malicious-input unit test passed |
+| Clipboard and Save as | IMPLEMENTED AND VERIFIED | Copy all source to a new document via native X11 clipboard, paste and Save as using Zenity | Copied file matches original bytes |
+| Install custom theme | IMPLEMENTED AND VERIFIED | Choose Ember in Zenity, compare installed file and persisted ID, restart | [Installed and selected](verification/screenshots/installed-theme.png). Initial driver left a GTK completion suffix in the path. Corrected driver passed |
+| PDF and print | NOT IMPLEMENTED | Generate and inspect a PDF | No print backend |
+| Windows | PARTIALLY IMPLEMENTED | Native tests, release, ZIP, installer and smoke process | 29 passed and top-level window detected. No screenshot, end-user OS test or installer execution |
+| macOS ARM64 | PARTIALLY IMPLEMENTED | Verify app structure, package, code signature and process liveness | 29 passed, app signed ad hoc, DMG verified, process stayed up six seconds. No visual check |
+| macOS Intel | BLOCKED BY TOOLCHAIN | Cross-compile the same entry point on ARM64 | Failed at code emission, see [platform matrix](PLATFORM_SUPPORT.md) |
+| Desktop accessibility | IMPLEMENTED BUT UNVERIFIED | Check labels, focus, scaling and spoken output on supported desktops | No complete screen reader audit |
+| Full interaction audit | NOT IMPLEMENTED | Click every action, validate every preference, platform clipboard, drag and IME | Only selected interactions tested |
+| Power-loss scenarios | NOT IMPLEMENTED | Inject disk full and directory sync errors, validate recovery on removable media | Process termination tested separately |
+
+[Four-platform CI](https://github.com/ChSab178/BloodMark/actions/runs/51953122704) and the local suite used application revision 5a7d3af. Each native suite executed 29 cases with zero skipped or refused. Windows ran on a hosted server. Intel Apple was a separate unsuccessful probe. Earlier tests and hosted stress results refer to the revisions recorded in their sections.
+
+## Reproduction
+
+The X11 suite needs Xvfb, xauth, openssl, xdotool, ImageMagick import, procfs and a Vulkan ICD. Supply VK_DRIVER_FILES for the desired test ICD. The isolated scripts never use the logged-in desktop. Run the recovery mode only against the disposable fixture. It kills its own child.
 
 ```sh
 scripts/offline.sh test
 scripts/offline.sh check
 scripts/offline.sh release
-scripts/fixture.sh
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+SCREEN=3840x2160 scripts/virtual-display.sh suite
+scripts/virtual-display.sh recovery
+# Fedora X11 test also needs Zenity, xvfb-run and GNU timeout
+timeout 95 verification/tools/desktop-actions.sh
+scripts/virtual-display.sh latency
+scripts/virtual-display.sh stress
+LARGE=1 scripts/virtual-display.sh large
+for factor in 100 125 150 175 200 250; do
+  SCREEN=3100x1900 DPI=$((factor*96/100)) WIDTH=$((1122*factor/100)) HEIGHT=$((701*factor/100)) scripts/virtual-display.sh "scale-$factor"
+done
+scripts/wayland-smoke.sh
 ```
 
-**16 native tests passed, 0 failed, 0 refused.** Check succeeded. Lint completed with advisory findings. The two application advisories concern a copyable layout struct and a manual search loop. Other advisories are from upstream packages.
+Run `python3 verification/tools/check_themes.py` with jsonschema installed to validate palette data. The latency check uses Python and libXtst. Use the actual ICD filename on your system. Scaling uses xrdb. Wayland requires Cage, wlroots headless/pixman and grim. These scripts test fixture states, with no automated pixel-perfect verdict. Compare [dark](verification/screenshots/dark-split.png) and [light](verification/screenshots/light-split.png) at 1122 × 701 against [the reference](design/references/desing.png). Review the [capture gallery](verification/screenshots/) for all modes, settings, appearance, themes, palette, focus, replace, unsaved, empty, narrow and large documents.
 
-| Feature | Implementation and test | Expected | Observed | Verdict and remaining scope |
-| --- | --- | --- | --- | --- |
-| Linux release | Compile offline on Fedora host | Executable | build/linux-x86_64/bloodmark | Pass for compile only |
-| Linux window | Launch fixture | Native window | Exited 2, compiled without wgpu-native v29 | Blocked. No pixels verified |
-| Windows x86-64 | Cross-build with x86_64-pc-windows-msvc | Executable | [Missing math.h](verification/windows-cross-build.txt) | Blocked by target headers |
-| macOS arm64 | Cross-build with arm64-apple-macos | Executable | [Host header mismatch](verification/macos-arm-cross-build.txt) | Blocked, no Apple SDK |
-| macOS Intel | Cross-build with x86_64-apple-macos | Executable | [Unsupported relocation](verification/macos-intel-cross-build.txt) | Failed during compilation |
-| Reference layout | ui.Scene, FakeShell, OutlineText, 1122 × 701, all modes and both themes | Sidebar 252, toolbar 60, split panes 430 each | All dimensions matched. Default dark split layout lint returned no findings | Pass headless only |
-| Toolbar and tasks | Scene pointer down/up events on actual controls | Mode and theme change, task updates Markdown | Correct state and text | Pass headless |
-| Editor input | Pointer, text commit, Enter, Urdu commit and Ctrl+3 | Multiline text, preview mode | Matched | Pass headless. Native IME and bidirectional display untested |
-| Markdown tasks | GFM source offsets and undo/redo | Only intended marker changes | Matched | Pass for fixture types |
-| Search, word counts | Mixed English, Urdu, emoji and replacement | Correct selection, count and undo | Matched | Pass for tested inputs |
-| Case and selection | Whole word and folded-case replace-all in a range | Outside text stays unchanged, single undo | Matched | Pass |
-| Formatting | Continue task, exit empty item, wrap selection, syntax check | Correct strings and selection | Matched | Pass for cases tested |
-| Wrapping | UTF-8 visual row segments | Boundaries, continuation line IDs | Matched | Pass, visual hit accuracy unverified |
-| Edge cases | Empty buffer, fence completion, malformed input and 40,000-character line | No trap, bounded rows | Matched | Pass for tested inputs |
-| HTML | Export script and unsafe URL input | Safe output and h1 | No script or javascript href | Pass for tested input. Other export workflows unverified |
-| Session codec | Round-trip preferences and unsaved snapshot | Retain draft and light preference | Matched | Pass |
-| File safety and recovery | Temporary directory, CRLF, write, change externally, recover JSON | Preserve disk and unsaved text | Conflicting saves refused before and after restore | Pass. No disk-full or power-failure simulation |
-| Workspace | Nested directory and space in filename, search, switch dirty buffer, rename, delete externally | Correct result and preserved state | Matched | Pass |
-| Autosave | Dispatch stale and current generation events | Skip obsolete, save current | Matched | Pass for handler. Wall-clock timer unverified |
-| Panels and focus | 800 × 520 headless settings, commands, replace, files, quick open, about and export | Panel bounds resolve, focus hides sidebar | Matched | Pass for layout. Full settings interaction audit outstanding |
-| OS integration | Dialogs, clipboard, file manager, shortcuts and fullscreen | Native behavior | No graphical session | Unverified |
-
-## Measurements
-
-The final native test created a 10,000-line in-memory document with English and Urdu text and inline Markdown. It measured 45.06 ms for construction and 42.45 ms for inserting one character and rebuilding derived state. The test uses std.perf.now_ns. These are single observations including parsing and word count. They exclude disk reads, display, input scheduling and GPU paint. No startup, idle CPU, peak RSS, sustained typing, frame rate or end-to-end latency results are available.
-
-## Desktop acceptance still required
-
-1. Install the [build dependencies](BUILD.md), rebuild, and run scripts/fixture.sh on a real graphical desktop. The script prints its temporary location. Keep the fixture isolated and confirm no existing personal session is open.
-2. Favorite the active note from Commands. Resize the client area to 1122 × 701 logical points. Capture dark and light split view separately. Compare with the upper and lower halves of design/references/desing.png. Check line spacing, serif metrics, gutters, logo, controls, accent, footer, borders and selection. Use the real word count.
-3. Capture dark source, light source, dark preview, light preview, settings, commands, replace, focus, closed workspace and an unsaved untitled document. Store all twelve actual application screenshots with platform and scale details. No generated image should substitute for these.
-4. Exercise every visible control, menu, setting and shortcut at 800 × 520 and 1440 × 900. Test zoom, DPI, keyboard-only navigation, clipboard, composition, RTL, disabled controls, external changes, rename collisions, a read-only directory, failed writes, process termination and recovery. Use disposable files.
-5. Repeat on Fedora, Ubuntu and Arch with Wayland and X11, Windows 10/11 x86-64 and macOS Apple Silicon. Verify Intel separately only if a working toolchain becomes available. Compare screenshots, file bytes, latency, startup, CPU and memory before approving a release.
+Before release, repeat on physical displays, exercise native file pickers and system clipboard, crash during a publish, test offline installation on clean systems, check auxiliary windows and fullscreen, and review assistive technologies with native speakers.

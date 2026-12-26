@@ -12,8 +12,10 @@ This build has not passed graphical or cross-platform acceptance.
 ### Native verification update
 
 - Integrated checksum-pinned wgpu-native v29 and restored the pinned Metal shader.
+- Added a file row action menu and Shift+F10 fallback for hosts that drop right-clicks.
 - Added native hosted jobs, Linux package builders, a Windows installer, graphical fixture and crash tests.
-- Recount affected lines for same-line edits and coalesce preview work for large documents.
+- Cache word counts through multiline edits, undo and redo and coalesce preview work for large documents.
 - Added runtime themes, inheritance, a VS Code color subset, overrides and keyboard preview.
 - Fixed modal key routing, mixed-script rendering on Linux and Windows path handling.
+- Added focus-loss and document-switch autosave with recovered-draft protection.
 - Changed saves to durable staged writes with a second conflict check and private defaults.

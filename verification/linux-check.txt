@@ -1,7 +1,7 @@
 vendor/blood-0.0.23-src.tar.gz: OK
 vendor/shaders.metallib: OK
 ok: check
-app/storage.blood:243:9: advice lint[manual_for_else] (bloodmark.visit): manual search loop sets `found` and breaks; use `for ... else` | fix: write `let found = for ... { ... break true } else { false }`
+app/storage.blood:266:9: advice lint[manual_for_else] (bloodmark.visit): manual search loop sets `found` and breaks; use `for ... else` | fix: write `let found = for ... { ... break true } else { false }`
 pkg/md/stream.blood:924:1: advice lint[banned_knob_name] (md.HtmlStream.new): public parameter `opts` on `md.HtmlStream.new` uses abbreviated knob name `opts` | fix: rename `opts` to `options`
 pkg/md/stream.blood:81:1: advice lint[banned_knob_name] (md.Renderer.html): public parameter `opts` on `md.Renderer.html` uses abbreviated knob name `opts` | fix: rename `opts` to `options`
 pkg/md/stream.blood:1027:1: advice lint[banned_knob_name] (md.to_html_with): public parameter `opts` on `md.to_html_with` uses abbreviated knob name `opts` | fix: rename `opts` to `options`

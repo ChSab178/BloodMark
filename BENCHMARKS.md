@@ -8,6 +8,8 @@ benchmarks/run.sh quick --quick
 # Use only on machines with enough memory for multi-gigabyte working sets
 benchmarks/run.sh stress-large --stress
 scripts/virtual-display.sh stress
+scripts/virtual-display.sh latency
+python3 verification/tools/lifecycle.py
 SCREEN=3840x2160 scripts/virtual-display.sh suite
 ```
 
@@ -18,3 +20,9 @@ The plain dataset repeats English emphasis and Urdu, 35 bytes per line including
 Load includes normalization and model creation from memory. The first, middle and last operations measure consecutive single-character inserts through synchronous preview replacement. Undo and redo use that same path. source_first times source processing with deferred preview, followed by a separate flush. The 20-character burst defers preview. Visible rows and syntax cover up to 36 rows at 450 points. The workspace microbenchmark scans one temporary file with the production size cap. At 10 MB it measures skipping the file. The theme batch resolves 100 minimal in-memory palettes. The atomic write microbenchmark excludes the conflict check for a named file. None of these model timings measure a presented frame.
 
 See [performance](PERFORMANCE.md) for startup and idle sampling, boundaries and misses.
+
+To isolate the high-memory profile from the development laptop, use `gh workflow run native.yml --ref development/native-editor -f stress=true -f full=false` under the public-repository conditions in BUILD.md. The Ubuntu job uploads verification/ci.json and the host description in build/tests.log.
+
+The desktop tools use a release build and a private virtual display. See TESTING.md for dependencies. The lifecycle script requires xvfb-run, xdotool and a working Vulkan driver. It uses 20 fresh temporary homes, starts a new process per sample and checks for a visible window every 10 ms plus process overhead. It samples RSS 600 ms after focus. The shutdown clock starts before xdotool invokes Enter on the selected Quit command and ends after process exit. The startup clock excludes X server provisioning. This measures warm OS caches and empty editor sessions.
+
+The latency mode sends 100 alternating letter and Backspace events through XTest with a 100 ms gap. It uses XGetImage to detect the first pixel difference in each of two rectangles inside the test window. The sample includes synthetic input, application logic, the virtual desktop pipeline and observation overhead. Polling sleeps 0.5 ms between checks. A changed pixel is a proxy for a visible update. Hardware input, compositor scanout, GPU upload timing and monitor latency are outside this test.

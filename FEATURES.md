@@ -9,7 +9,7 @@
 - [x] Native file picker adapters, open, new, save, Save as, Save all for named buffers, rename/move, duplicate, reveal folder, conflict refusal, session recovery and autosave.
 - [x] Find, previous/next, case and whole word filters, selection scope, replace one and undoable replace-all.
 - [x] Export to HTML, plain text and Markdown, or copy to clipboard.
-- [x] Settings for theme, wrapping, line numbers, automatic pairs, list continuation, source-driven scroll sync, tab width, autosave delay and font sizes.
+- [x] Settings for theme, wrapping, line numbers, automatic pairs, list continuation, source-driven scroll sync, tab width, autosave trigger and delay and font sizes.
 - [ ] Full reference comparison, native platform testing, release packaging, performance qualification, accessibility and outstanding product features in [Known limitations](KNOWN_LIMITATIONS.md).
 
 ## Keyboard map
@@ -26,7 +26,7 @@ Use Ctrl on Linux and Windows, Command on macOS. Escape dismisses panels or exit
 | Ctrl+Shift | B sidebar, L link, C fence, E export, plus larger |
 | None | F11 fullscreen, arrow keys and Enter for panel choices |
 
-The filename opens inactive documents. Right-click a file to activate it and open its actions. Use Commands to favorite the active file. The Settings rows toggle or cycle their values. Autosave 0 means disabled.
+The filename opens inactive documents. Hover over a file and select its three-dot icon, or press Shift+F10 on the active file, to open document actions. Use Commands to favorite the active file. The Settings rows toggle or cycle their values. Autosave cycles between After delay, On focus loss, On switch and Disabled. Delay is configured separately.
 
 ## Runtime customization
 

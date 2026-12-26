@@ -7,7 +7,7 @@ Built-ins are Bloodmark Dark, Bloodmark Light, Midnight, Graphite, Carbon, Paper
 ## Install and customize
 
 1. Choose Install theme and select [Ember](examples/ember.bloodtheme.json). If a native picker is unavailable, enter the absolute path.
-2. Open Themes and search for Ember. Installed files live in `~/.bloodmark/themes` under the theme ID. Editing a file and returning to the window triggers revalidation. Reload themes does this explicitly. There is no polling or background watcher.
+2. [Check the installed result](verification/screenshots/installed-theme.png). Open Themes and search for Ember. Installed files live in `~/.bloodmark/themes` under the theme ID. Editing a file and returning to the window triggers revalidation. Reload themes does this explicitly. There is no polling or background watcher.
 3. Edit overrides accepts one JSON object, for example `{"editor.cursor":"#EA6433","syntax.bold":"#A04130"}`. Overrides apply to all themes. Use an empty object to clear them.
 4. Duplicate theme installs a child referring to the active ID. Export theme saves its definition to an unused path. Include any custom parents when sharing. Local overrides are separate.
 5. Remove current theme requires confirmation and refuses built-ins or parents in use. Reset appearance clears overrides and resets appearance preferences. Custom files stay installed.

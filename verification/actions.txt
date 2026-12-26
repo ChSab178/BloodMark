@@ -1,0 +1,6 @@
+Clipboard and Save as match the Markdown fixture
+Verified html export
+Verified md export
+Verified txt export
+Installed Ember and persisted active theme
+Relaunched and opened installed theme browser

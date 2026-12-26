@@ -10,7 +10,7 @@ One `ui.app.Runner` owns a native window. Its shell declares initial dimensions,
 
 ## Scheduling
 
-The source renders a bounded set of visible rows. The preview paginates long block sequences. Single-line edits recount the affected line and adjust subsequent byte offsets by the native edit delta. Multiline changes and history replay rebuild the index. The native buffer splices UTF-8 and bounds history to 512 edits and 16 MiB per document. A separate rope would duplicate ownership. Baseline profiling showed that counting and parsing dominated splicing.
+The source renders a bounded set of visible rows. The preview paginates long block sequences. Each native edit delta identifies the old line interval to replace. Multiline edits, single-line edits, undo and redo share a line index with cached word counts. Preserve counts outside the changed interval, shift later byte offsets and recount the affected lines. The native buffer splices UTF-8 and bounds history to 512 edits and 16 MiB per document. A separate rope would duplicate ownership. Baseline profiling showed that counting and parsing dominated splicing.
 
 Small documents refresh the preview immediately. At 65,536 bytes before an edit, mark the preview stale and defer the full GFM parse 55 ms. A generation check coalesces obsolete work. Source-only mode delays pending parses until needed. Reject stale checkbox actions and flush before plain-text export or switching to a preview. All of this work still runs in the event loop. Timers carry generations so obsolete autosaves and recovery requests are ignored. Workspace search uses a separate generation and processes bounded groups of files between UI turns. Individual file reads and directory enumeration are synchronous.
 
@@ -20,7 +20,7 @@ The standard library abstracts filesystem differences. The desktop adapter deleg
 
 A session lock prevents two running instances sharing one recovery file. Existing saves compare bytes to the original baseline, reject missing or changed files and stage through `std.sys.AtomicFile`, recheck the baseline and call `commit_durable(.Stable)`. POSIX staging requests existing permission bits filtered through umask for named documents and private mode for state files. Final-component links and multiple hard links are refused for replacement. Reads use the stat size and bounded no-follow helper. New files use exclusive creation and sync. Save as retains the old path on failure. UTF-8 BOM and uniform CRLF are preserved. A failed save leaves the in-memory document dirty. The filesystem check and write are separate operations. This is not a transactional compare-and-swap.
 
-The session is atomically replaced after a recovery delay, document switches and normal exit. Corrupt session data is preserved and recovery is disabled for that run. Drafts can be recovered on restart. Quitting with dirty documents offers a recovery option. Never treat recovery as the only backup.
+Autosave triggers are mutually exclusive and persisted in autosave.json. Named files default to a one-second delay. Switching or focus loss can be chosen instead. A recovered draft remains in memory without automatic publication until edited. The session is atomically replaced after a recovery delay, document switches and normal exit. Corrupt session data is preserved and recovery is disabled for that run. Drafts can be recovered on restart. Quitting with dirty documents offers a recovery option. Never treat recovery as the only backup.
 
 ## Themes and native adapters
 

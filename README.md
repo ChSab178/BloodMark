@@ -10,6 +10,7 @@ Install Blood 0.0.23 and the [platform prerequisites](BUILD.md). On Linux, the w
 export PATH="$HOME/.blood/bin:$PATH"
 scripts/renderer.sh
 scripts/offline.sh test
+scripts/offline.sh check
 scripts/offline.sh release
 build/linux-x86_64/bloodmark
 ```
@@ -20,7 +21,7 @@ Open a workspace and document by passing both paths. The fixture script copies t
 scripts/fixture.sh
 ```
 
-Click the source to start typing. Ctrl+Shift+P opens commands. Use Command on macOS. Choose Favorite from Commands for the reference document. Click the filename to access background documents including unsaved drafts. New files use Save as. Existing files autosave after one second by default. In Settings cycle Autosave to 0 to disable it.
+Click the source to start typing. Shift+F10 opens actions for a named document. Ctrl+Shift+P opens commands. Use Command on macOS. Choose Favorite from Commands for the reference document. Click the filename to access background documents including unsaved drafts. New files use Save as. Existing files autosave after one second by default. In Settings choose After delay, On focus loss, On switch or Disabled. A recovered draft stays local until saved or edited.
 
 Settings, recent paths, the open workspace and recovery data live in `~/.bloodmark/session.json`. Recovery includes plaintext unsaved text and its baseline. The editor does not send documents to a server. External web links require confirmation. Review [file safety](ARCHITECTURE.md) before use.
 
