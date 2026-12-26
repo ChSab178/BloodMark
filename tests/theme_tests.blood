@@ -148,3 +148,26 @@ test "exclusive create durable replacement and late conflict" {
         }
     }
 }
+
+test "zoom keys scale the window independently of document fonts and settings" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App {}
+            s.themes.prefs.fonts = true
+            let scene = ui.Scene.open<Msg>(4096,800.0,520.0)
+            let sh = ui.FakeShell {}
+            let keys: Vec<(u32,bool,u64)> = [('=',false,105),('+',true,110),('0',false,100),('-',false,95),(',',false,95),('+',false,100),('-',false,95),('0',false,100)]
+            for (ch,shift,expected) in keys {
+                let _ = scene.step_outline_with(s,mut sh,ui.OutlineText {},{ app, mut v => draw(1,app,mut v) })
+                scene.input_with(mut s,.Key { key: .Char { ch }, mods: ui.Mods { cmd: true, shift } },
+                    { app, mut v => draw(1,app,mut v) }, { mut app, move msg, move c =>
+                        update(mut app,move msg,mut c)
+                        move c
+                    })
+                assert s.themes.prefs.scale == expected
+                assert s.themes.prefs.fonts && s.prefs.size == 15 && s.prefs.reading == 19
+            }
+            assert s.panel == "Settings"
+        }
+    }
+}

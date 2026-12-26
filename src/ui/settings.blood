@@ -1,0 +1,110 @@
+namespace bloodmark
+
+pub fn categories() -> Vec<str> { ["Settings","Appearance","Editing","Saving"] }
+pub fn settings_page(page: str) -> bool { categories().contains(page) }
+
+priv fn setting_switch(mut v: ui.View<Msg>, t: Theme, active: bool) {
+    let track = v.style(ui.Style { radius: 11.0, bg: .Some(if active { t.accent } else { t.muted }) })
+    let knob = v.style(ui.Style { radius: 8.0, bg: .Some(t.check_fg) })
+    v.row("switch",ui.Box { w: fixed(38.0), h: fixed(22.0), pad: ui.Insets.all(3.0), style: track }) { mut v =>
+        if active { gap(mut v) }
+        v.rect("knob",ui.Box { w: fixed(16.0), h: fixed(16.0), style: knob })
+    }
+}
+
+priv fn setting_text(s: App, action: str) -> (str,str,str) {
+    let p = editor_settings(s)
+    if action == "Appearance" || action == "Themes" {
+        let title = if lookup(s.themes,s.themes.prefs.active) is .Some(i) { s.themes.list[i].title.clone() } else { "Bloodmark" }
+        return ("Color theme",title,if action == "Themes" { "Choose" } else { "Manage" })
+    }
+    if action == "Toggle theme" { return ("Light mode","Switch between your preferred themes", "${s.prefs.light}") }
+    if action == "Reset zoom" { return ("App zoom","Select the percentage to reset","") }
+    if action.starts_with("Sync scrolling ") { return ("Sync scrolling","Move source and preview together","${s.prefs.sync}") }
+    if action.starts_with("Word wrap ") { return ("Word wrap","Fit long lines to the editor","${p.wrap}") }
+    if action.starts_with("Line numbers ") { return ("Line numbers","Show the source gutter","${p.numbers}") }
+    if action.starts_with("Continue lists ") { return ("Continue lists","Start the next item on Enter","${p.lists}") }
+    if action.starts_with("Pair brackets ") { return ("Pair brackets","Insert closing brackets automatically","${p.pairs}") }
+    if action.starts_with("Editor size ") { return ("Editor text","Markdown source","${p.size} px") }
+    if action.starts_with("Reading size ") { return ("Reading text","Rendered preview","${p.reading} px") }
+    if action.starts_with("Tab width ") { return ("Indentation","Spaces per tab","${p.tab} spaces") }
+    if action.starts_with("Autosave ") { return ("Autosave","When to save named files",s.trigger.clone()) }
+    if action.starts_with("Delay ms ") { return ("Typing delay","Used with After delay","${s.prefs.autosave / 1000} s") }
+    if action.starts_with("Follow system ") { return ("Follow system","Match the desktop color mode","${s.themes.prefs.follow}") }
+    if action.starts_with("Theme font sizes ") { return ("Theme font sizes","Use suggested text sizes","${s.themes.prefs.fonts}") }
+    if action == "About" { return ("About Bloodmark","Version 0.1.0","Details") }
+    if action == "Use for light" { return ("Preferred light theme",s.themes.prefs.day.clone(),"Use current") }
+    if action == "Use for dark" { return ("Preferred dark theme",s.themes.prefs.night.clone(),"Use current") }
+    if action == "Reset appearance" { return (action.clone(),"Restore defaults and clear overrides","Reset") }
+    if action == "Remove current theme" { return (action.clone(),"","Remove") }
+    if action == "Reload themes" { return (action.clone(),"","Reload") }
+    if action == "Duplicate theme" { return (action.clone(),"","Duplicate") }
+    if action == "Install theme" { return (action.clone(),"Bloodmark theme file","Browse") }
+    if action == "Import VS Code" { return (action.clone(),"Import colors from a JSON file","Browse") }
+    (action.clone(),"","Open")
+}
+
+priv fn preference_row(mut v: ui.View<Msg>, s: App, t: Theme, action: str, i: u64) {
+    let (title,hint,value) = setting_text(s,action)
+    let selected = s.index == i
+    let style = clickable(mut v,t,if selected { t.hover } else { t.page })
+    v.row("option$i",ui.Box { align: .Center, h: fixed(58.0), style, pad: ui.Insets.xy(10.0,0.0), gap: 6.0 }) { mut v =>
+        v.rect("marker",ui.Box { w: fixed(3.0), h: fixed(20.0), style: surface(mut v,if selected { t.accent } else { t.page }) })
+        v.col("text",ui.Box { w: .Fill, gap: 3.0 }) { mut v =>
+            label(mut v,"title",title,t.ink,15.0,ui.FACE_MEDIUM)
+            if hint != "" && v.width() >= 630.0 { label(mut v,"detail",hint,t.muted,13.0) }
+        }
+        if action == "Reset zoom" {
+            v.button_styled("minus","−",clickable(mut v,t,t.picked),.Do("Zoom out"))
+            v.button_styled("reset","${s.themes.prefs.scale}%",clickable(mut v,t,t.field),.Do("Reset zoom"))
+            v.button_styled("plus","+",clickable(mut v,t,t.picked),.Do("Zoom in"))
+        } else if value == "true" || value == "false" {
+            setting_switch(mut v,t,value == "true")
+        } else {
+            v.button_styled("change",value,clickable(mut v,t,t.picked,14.0),.Do(action.clone()))
+        }
+    }
+    if action != "Reset zoom" { v.on_click(.Do(action.clone())) }
+}
+
+pub fn preferences(mut v: ui.View<Msg>, s: App, t: Theme) {
+    let height = std.num.min(470.0,v.height()-24.0)
+    let width = std.num.min(680.0,v.width()-24.0)
+    let veil = v.style(ui.Style { bg: .Some(t.ink.with_alpha(0.12)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(t.page), radius: 8.0, border: .Some(t.edge), border_w: 1.0, clip_children: true })
+    v.col("veil", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { top: (v.height()-height)/2.0 }, style: veil }) { mut v =>
+        v.row("panel",ui.Box { w: fixed(width), h: fixed(height), style: card }) { mut v =>
+            shortcuts(mut v,s)
+            v.col("rail",ui.Box { w: fixed(if width < 610.0 { 124.0 } else { 174.0 }), h: .Fill, style: surface(mut v,t.side), pad: ui.Insets.xy(12.0,20.0), gap: 6.0 }) { mut v =>
+                label(mut v,"heading",translate(s,"Settings"),t.ink,20.0,ui.FACE_BOLD)
+                v.rect("space",ui.Box { h: fixed(12.0) })
+                for page in categories() {
+                    let active = s.panel == page
+                    v.row(page,ui.Box { h: fixed(38.0), align: .Center, pad: ui.Insets.xy(8.0,0.0), gap: 8.0, style: clickable(mut v,t,if active { t.picked } else { t.side }) }) { mut v =>
+                        if width >= 610.0 {
+                            let glyph = if page == "Settings" { "Settings" } else if page == "Appearance" { "Toggle theme" } else if page == "Editing" { "Source" } else { "Recent" }
+                            icon(mut v,"icon",glyph,if active { t.syntax } else { t.muted })
+                        }
+                        label(mut v,"name",if page == "Settings" { "General" } else { page },t.ink,14.0,ui.FACE_MEDIUM)
+                    }
+                    v.on_click(.Do(page.clone()))
+                }
+            }
+            v.col("content",ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(16.0), gap: 10.0 }) { mut v =>
+                v.row("heading",ui.Box { align: .Center }) { mut v =>
+                    label(mut v,"section",if s.panel == "Settings" { "General" } else { s.panel },t.ink,20.0,ui.FACE_SEMIBOLD)
+                    gap(mut v)
+                    v.button_styled("close","Done",clickable(mut v,t,t.picked,14.0),.Do("Escape"))
+                }
+                divider(mut v,t,"rule")
+                let items = choices(s)
+                let visible = std.num.max(1,((height - 100.0) / 62.0).to_u64())
+                let start = s.index + 1 - std.num.min(s.index + 1,visible)
+                v.scroll("${s.panel}$start",ui.Box { h: .Fill, gap: 4.0 }) { mut v =>
+                    for i in start..items.len() { preference_row(mut v,s,t,items[i],i) }
+                }
+                if s.warning != "" { label(mut v,"warning",s.warning,t.alert,13.0) }
+            }
+        }
+    }
+}

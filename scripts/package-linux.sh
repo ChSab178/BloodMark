@@ -24,15 +24,15 @@ if command -v dpkg-deb >/dev/null; then
     mkdir "$temp/root/DEBIAN"
     cat > "$temp/root/DEBIAN/control" <<'DEB'
 Package: bloodmark
-Version: 0.1.0-3
+Version: 0.1.0-4
 Architecture: amd64
 Maintainer: Bloodmark <ChSab178@users.noreply.github.com>
 Depends: libc6 (>= 2.38), libwayland-client0, libxkbcommon0, libxcb1, libxcb-randr0, libharfbuzz0b, libfontconfig1, libfreetype6, libvulkan1, libgcc-s1
 Recommends: zenity, xdg-utils
 Description: Native Markdown editor for development testing
 DEB
-    dpkg-deb --root-owner-group -Zxz -z5 --build "$temp/root" "$out/bloodmark_0.1.0-3_amd64.deb"
-    dpkg-deb -x "$out/bloodmark_0.1.0-3_amd64.deb" "$temp/deb"
+    dpkg-deb --root-owner-group -Zxz -z5 --build "$temp/root" "$out/bloodmark_0.1.0-4_amd64.deb"
+    dpkg-deb -x "$out/bloodmark_0.1.0-4_amd64.deb" "$temp/deb"
     cmp "$temp/deb/usr/bin/bloodmark" "$target/bloodmark"
 fi
 if [[ -x build/deps/appimagetool-x86_64.AppImage ]]; then
@@ -48,6 +48,6 @@ fi
 if command -v rpmbuild >/dev/null; then
     rpmbuild -bb --define "_tmppath $temp" --define "_topdir $temp/rpm" --define "stage $temp/root" --define "__os_install_post %{nil}" --define "__check_files %{nil}" --define "_build_id_links none" packaging/bloodmark.spec
     cp "$temp"/rpm/RPMS/x86_64/*.rpm "$out"
-    rpm -qpl "$out/bloodmark-0.1.0-3.x86_64.rpm" | grep '/usr/lib/bloodmark/bloodmark'
+    rpm -qpl "$out/bloodmark-0.1.0-4.x86_64.rpm" | grep '/usr/lib/bloodmark/bloodmark'
 fi
 (cd "$out" && sha256sum Bloodmark* bloodmark* >SHA256SUMS && sha256sum -c SHA256SUMS)

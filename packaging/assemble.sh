@@ -12,7 +12,7 @@ python3 verification/tools/check_artifacts.py "$ci"
 mkdir -p "$(dirname "$out")"
 stage=$(mktemp -d "$out.tmp.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
-cp "$local_dir"/{Bloodmark-0.1.0-linux-x86_64.tar.gz,Bloodmark-x86_64.AppImage,bloodmark-0.1.0-3.x86_64.rpm,bloodmark_0.1.0-3_amd64.deb} "$stage/"
+cp "$local_dir"/{Bloodmark-0.1.0-linux-x86_64.tar.gz,Bloodmark-x86_64.AppImage,bloodmark-0.1.0-4.x86_64.rpm,bloodmark_0.1.0-4_amd64.deb} "$stage/"
 cp "$ci/Native-macos-26/build/"{Bloodmark-arm64.dmg,Bloodmark-macOS-arm64.zip} "$stage/"
 cp "$ci/Native-windows-2025/build/"{Bloodmark-setup-x64.exe,Bloodmark-windows-x86_64.zip} "$stage/"
 cp "$ci/Native-ubuntu-24.04/build/linux.tar.gz" "$stage/Bloodmark-ubuntu-x86_64.tar.gz"

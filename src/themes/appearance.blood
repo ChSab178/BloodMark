@@ -57,7 +57,7 @@ pub fn load_appearance(mut s: App, dir: str, assets: str) needs { std.sys.Fs } {
     if theme_file(pref_path(s.themes)) is .Some(raw) && (try std.json.decode<Appearance>(raw)) is .Ok(p) {
         s.themes.prefs = p.clone()
     }
-    if s.themes.prefs.scale < 100 || s.themes.prefs.scale > 150 { s.themes.prefs.scale = 100 }
+    if s.themes.prefs.scale < 75 || s.themes.prefs.scale > 150 { s.themes.prefs.scale = 100 }
     reload_themes(mut s)
 }
 
@@ -160,9 +160,6 @@ pub fn appearance_command(mut s: App, action: str) needs { std.sys.Fs, std.sys.P
         store_appearance(mut s)
     } else if action.starts_with("Theme font sizes") {
         s.themes.prefs.fonts = !s.themes.prefs.fonts
-        store_appearance(mut s)
-    } else if action.starts_with("Interface scale") {
-        s.themes.prefs.scale = if s.themes.prefs.scale >= 150 { 100 } else { s.themes.prefs.scale + 25 }
         store_appearance(mut s)
     }
 }

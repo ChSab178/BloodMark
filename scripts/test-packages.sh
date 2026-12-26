@@ -9,12 +9,12 @@ trap 'rm -rf "$work"' EXIT
     cd "$dist"
     sha256sum -c SHA256SUMS
     tar -C "$work" -xzf Bloodmark-0.1.0-linux-x86_64.tar.gz
-    dpkg-deb -x bloodmark_0.1.0-3_amd64.deb "$work/deb"
+    dpkg-deb -x bloodmark_0.1.0-4_amd64.deb "$work/deb"
     cd "$work"
     "$dist/Bloodmark-x86_64.AppImage" --appimage-extract >/dev/null
     mkdir rpm
     cd rpm
-    rpm2cpio "$dist/bloodmark-0.1.0-3.x86_64.rpm" | cpio -idm
+    rpm2cpio "$dist/bloodmark-0.1.0-4.x86_64.rpm" | cpio -idm
 )
 for entry in deb/usr/bin/bloodmark rpm/usr/bin/bloodmark squashfs-root/AppRun; do
     cmp "$work/bloodmark/bloodmark" "$work/$entry"

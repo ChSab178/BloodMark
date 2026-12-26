@@ -2,6 +2,18 @@ namespace bloodmark
 
 pub fn shortcuts(mut v: ui.View<Msg>, s: App) {
     v.key(.Escape, ui.Mods {}, .Do("Escape"))
+    let zoom: Vec<(u32,str)> = [('=',"Zoom in"),('+',"Zoom in"),('-',"Zoom out"),('0',"Reset zoom")]
+    for (ch, action) in zoom {
+        v.key(.Char { ch }, ui.Mods { cmd: true }, .Do(action.clone()))
+    }
+    let plus: Vec<u32> = ['+','=']
+    for ch in plus {
+        v.key(.Char { ch }, ui.Mods { cmd: true, shift: true }, .Do("Zoom in"))
+    }
+    if settings_page(s.panel) {
+        v.key(.Left, ui.Mods {}, .Do("Previous category"))
+        v.key(.Right, ui.Mods {}, .Do("Next category"))
+    }
     if s.panel != "" {
         v.key(.Enter, ui.Mods {}, .Do("Accept"))
         v.key(.Up, ui.Mods {}, .Do("Up"))
@@ -11,12 +23,12 @@ pub fn shortcuts(mut v: ui.View<Msg>, s: App) {
     let bindings: Vec<(u32, str)> = [('n',"New"),('o',"Open"),('s',"Save"),('w',"Close"),('z',"Undo"),
         ('y',"Redo"),('b',"Bold"),('i',"Italic"),('k',"Quick open"),('f',"Find"),('h',"Replace"),
         (',',"Settings"),('1',"Source"),('2',"Split"),('3',"Preview"),('a',"Select all"),
-        ('c',"Copy"),('v',"Paste"),('x',"Cut"),('=',"Larger"),('-',"Smaller"),('0',"Reset size")]
+        ('c',"Copy"),('v',"Paste"),('x',"Cut")]
     for (ch, action) in bindings {
         v.key(.Char { ch }, ui.Mods { cmd: true }, .Do(action.clone()))
     }
     let shifted: Vec<(u32, str)> = [('f',"Search workspace"),('o',"Open folder"),('s',"Save as"),('z',"Redo"),('p',"Commands"),
-        ('b',"Sidebar"),('l',"Insert link"),('c',"Code block"),('e',"Export"),('+',"Larger")]
+        ('b',"Sidebar"),('l',"Insert link"),('c',"Code block"),('e',"Export")]
     for (ch, action) in shifted {
         v.key(.Char { ch }, ui.Mods { cmd: true, shift: true }, .Do(action.clone()))
     }
@@ -25,6 +37,7 @@ pub fn shortcuts(mut v: ui.View<Msg>, s: App) {
 }
 
 pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
+    if settings_page(s.panel) { preferences(mut v,s,t); return }
     let veil = v.style(ui.Style { bg: .Some(t.ink.with_alpha(0.12)), overlay: true })
     let card = v.style(ui.Style { bg: .Some(t.panel), radius: 8.0, border: .Some(t.edge), border_w: 1.0, clip_children: true })
     let field = ui.FieldSpec { style: v.style(ui.Style { bg: .Some(t.field), color: .Some(t.ink), caret_ink: .Some(t.cursor), radius: 5.0, pad: ui.Insets.xy(8.0, 4.0) }) }

@@ -227,7 +227,7 @@ test "stale autosaves are rejected" {
 
 test "headless panels and focus layout" {
     let s = App {}
-    for panel_name in ["Settings", "Commands", "Replace", "Export", "Files", "About", "Quick open", ""] {
+    for panel_name in ["Settings", "Editing", "Saving", "Appearance", "Commands", "Replace", "Export", "Files", "About", "Quick open", ""] {
         s.panel = panel_name.clone()
         s.focus = s.panel == ""
         let scene = ui.Scene.open<Msg>(4096, 800.0, 520.0)
@@ -237,7 +237,7 @@ test "headless panels and focus layout" {
         if s.focus {
             assert scene.rect_of(root.child("layout").child("sidebar")) is .None
         } else {
-            assert scene.rect_of(root.child("veil").child("panel")) is .Some(r) && r.w == 460.0
+            assert scene.rect_of(root.child("veil").child("panel")) is .Some(r) && r.w == (if settings_page(s.panel) { 680.0 } else { 460.0 })
         }
     }
 }

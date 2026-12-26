@@ -4,7 +4,7 @@ pub fn commands() -> Vec<str> {
     ["New", "Open", "Open folder", "Save", "Save as", "Save all", "Rename or move", "Duplicate", "Reload from disk", "Close", "Close workspace",
      "Documents", "Recent", "Favorites", "Favorite", "Clear recent", "Quick open", "Search workspace", "Find", "Replace", "Undo", "Redo",
      "Bold", "Italic", "Insert link", "Code block", "Copy path", "Source", "Split", "Preview",
-     "Preferences: Color Theme", "Appearance", "Toggle theme", "Sidebar", "Focus", "Export", "Settings", "About", "Quit"]
+     "Zoom in", "Zoom out", "Reset zoom", "Preferences: Color Theme", "Appearance", "Toggle theme", "Sidebar", "Focus", "Export", "Settings", "About", "Quit"]
 }
 
 pub fn fuzzy(text: str, query: str) -> bool {
@@ -24,14 +24,18 @@ pub fn choices(app: App) -> Vec<str> {
     let items: Vec<str> = []
     let panel = app.panel
     if panel == "Settings" {
-        let p = app.prefs.clone()
-        return ["Appearance", "Toggle theme", "Word wrap  ${p.wrap}", "Line numbers  ${p.numbers}", "Continue lists  ${p.lists}",
-            "Pair brackets  ${p.pairs}", "Sync scrolling  ${p.sync}", "Tab width  ${p.tab}",
-            "Autosave  ${app.trigger}", "Delay ms  ${p.autosave}", "Editor size  ${p.size}", "Reading size  ${p.reading}", "About"]
+        let p = app.prefs
+        return ["Appearance", "Toggle theme", "Reset zoom", "Sync scrolling  ${p.sync}", "About"]
     }
+    if panel == "Editing" {
+        let p = app.prefs
+        return ["Editor size  ${p.size}", "Reading size  ${p.reading}", "Word wrap  ${p.wrap}", "Line numbers  ${p.numbers}",
+            "Continue lists  ${p.lists}", "Pair brackets  ${p.pairs}", "Tab width  ${p.tab}"]
+    }
+    if panel == "Saving" { return ["Autosave  ${app.trigger}", "Delay ms  ${app.prefs.autosave}"] }
     if panel == "Appearance" {
         let p = app.themes.prefs
-        let actions: Vec<str> = ["Themes","Follow system  ${p.follow}","Install theme","Import VS Code","Export theme","Duplicate theme","Edit overrides","Open themes folder","Reload themes","Interface scale  ${p.scale}%","Theme font sizes  ${p.fonts}","Use for light","Use for dark","Reset appearance"]
+        let actions: Vec<str> = ["Themes","Follow system  ${p.follow}","Install theme","Import VS Code","Export theme","Duplicate theme","Edit overrides","Open themes folder","Reload themes","Theme font sizes  ${p.fonts}","Use for light","Use for dark","Reset appearance"]
         if lookup(app.themes,p.active) is .Some(i) && app.themes.list[i].custom { actions.push("Remove current theme") }
         return move actions
     }
@@ -133,6 +137,23 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
         if s.panel != "" { panel(mut s, "") } else { s.focus = false }
         return
     }
+    if action == "Zoom in" || action == "Zoom out" || action == "Reset zoom" {
+        let scale = s.themes.prefs.scale
+        s.themes.prefs.scale = if action == "Zoom in" { std.num.min(150,scale + 5) }
+            else if action == "Zoom out" { std.num.max(80,scale) - 5 } else { 100 }
+        if scale != s.themes.prefs.scale { store_appearance(mut s) }
+        if s.panel == "Commands" { panel(mut s,"") }
+        return
+    }
+    if settings_page(s.panel) && (action == "Previous category" || action == "Next category") {
+        let pages = categories()
+        for i in 0..pages.len() {
+            if pages[i] == s.panel {
+                panel(mut s,pages[(i + (if action == "Next category" { 1 } else { pages.len()-1 })) % pages.len()])
+                return
+            }
+        }
+    }
     if action == "Up" { if s.index > 0 { s.index -= 1; preview_theme(mut s) }; return }
     if action == "Down" { if s.index + 1 < choices(s).len() { s.index += 1; preview_theme(mut s) }; return }
     if action == "Accept" {
@@ -196,7 +217,7 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
         return
     }
     if s.themes.prefs.fonts && (action == "Larger" || action == "Smaller" || action == "Reset size" || action.starts_with("Editor size ") || action.starts_with("Reading size ")) { s.themes.prefs.fonts = false; store_appearance(mut s) }
-    let settings = s.panel == "Settings"
+    let settings = settings_page(s.panel)
     if !settings { panel(mut s, "") }
     if action == "New" { visit(mut s, "") }
     else if action == "Reload from disk" && s.doc.dirty() { panel(mut s, "Confirm reload") }
@@ -390,5 +411,5 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
         if s.doc.stale && s.prefs.mode != "Source" { cmds.after(std.time.millis(55), .Render(s.generation)) }
         cmds.after(std.time.millis(250), .Recover(s.generation))
         if s.trigger == "After delay" && s.prefs.autosave > 0 { cmds.after(std.time.millis(s.prefs.autosave.to_i64()), .Autosave(s.generation)) }
-    } else if generation != s.generation || old_panel == "Settings" { persist(mut s) }
+    } else if generation != s.generation || settings_page(old_panel) { persist(mut s) }
 }
