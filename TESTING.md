@@ -1,6 +1,6 @@
 # Verification matrix
 
-Use disposable workspaces and separate user homes. Reproduce builds via [BUILD.md](BUILD.md) and model timings via [BENCHMARKS.md](BENCHMARKS.md). The [local log](verification/linux-test.txt) records 29 executed and 29 passing native tests. The initial checkout contained 16 passing tests, including cases added after the older 13-test report. [Check and lint](verification/linux-check.txt) completed with 93 advice diagnostics, including vendored UI code. Previous Linux cross-build errors in verification/*-cross-build.txt are historical.
+Use disposable workspaces and separate user homes. Reproduce builds via [BUILD.md](BUILD.md) and model timings via [BENCHMARKS.md](BENCHMARKS.md). The [local log](verification/linux-test.txt) records 32 executed and 32 passing native tests. The initial checkout contained 16 passing tests, including cases added after the older 13-test report. [Check and lint](verification/linux-check.txt) completed with 93 advice diagnostics, including vendored UI code. Previous Linux cross-build errors in verification/*-cross-build.txt are historical.
 
 | Feature | Status | Exercise and expectation | Observed result |
 |---|---|---|---|
@@ -27,14 +27,14 @@ Use disposable workspaces and separate user homes. Reproduce builds via [BUILD.m
 | Clipboard and Save as | IMPLEMENTED AND VERIFIED | Copy all source to a new document via native X11 clipboard, paste and Save as using Zenity | Copied file matches original bytes |
 | Install custom theme | IMPLEMENTED AND VERIFIED | Choose Ember in Zenity, compare installed file and persisted ID, restart | [Installed and selected](verification/screenshots/installed-theme.png). Initial driver left a GTK completion suffix in the path. Corrected driver passed |
 | PDF and print | NOT IMPLEMENTED | Generate and inspect a PDF | No print backend |
-| Windows | PARTIALLY IMPLEMENTED | Native tests, release, ZIP, installer and smoke process | 29 passed and top-level window detected. No screenshot, end-user OS test or installer execution |
-| macOS ARM64 | PARTIALLY IMPLEMENTED | Verify app structure, package, code signature and process liveness | 29 passed, app signed ad hoc, DMG verified, process stayed up six seconds. No visual check |
+| Windows | PARTIALLY IMPLEMENTED | Native tests, release, ZIP, installer and smoke process | 32 passed and top-level window detected. No screenshot, end-user OS test or installer execution |
+| macOS ARM64 | PARTIALLY IMPLEMENTED | Verify app structure, package, code signature and process liveness | 32 passed, app signed ad hoc, DMG verified, process stayed up six seconds. No visual check |
 | macOS Intel | BLOCKED BY TOOLCHAIN | Cross-compile the same entry point on ARM64 | Failed at code emission, see [platform matrix](PLATFORM_SUPPORT.md) |
 | Desktop accessibility | IMPLEMENTED BUT UNVERIFIED | Check labels, focus, scaling and spoken output on supported desktops | No complete screen reader audit |
 | Full interaction audit | NOT IMPLEMENTED | Click every action, validate every preference, platform clipboard, drag and IME | Only selected interactions tested |
 | Power-loss scenarios | NOT IMPLEMENTED | Inject disk full and directory sync errors, validate recovery on removable media | Process termination tested separately |
 
-[Four-platform CI](https://github.com/ChSab178/BloodMark/actions/runs/51953122704) and the local suite used application revision 5a7d3af. Each native suite executed 29 cases with zero skipped or refused. Windows ran on a hosted server. Intel Apple was a separate unsuccessful probe. Earlier tests and hosted stress results refer to the revisions recorded in their sections.
+[Four-platform CI](https://github.com/ChSab178/BloodMark/actions/runs/51957136128) and the local suite used application revision bfcf379. Each native suite executed 32 cases with zero skipped or refused. Windows ran on a hosted server. Intel Apple was a separate unsuccessful probe. Earlier tests and hosted stress results refer to the revisions recorded in their sections.
 
 ## Reproduction
 
@@ -68,4 +68,11 @@ Before release, repeat on physical displays, exercise native file pickers and sy
 
 ## Fedora RPM revision 3
 
-32/32 local native tests passed. The original Ctrl+A changed the selection but the text nodes painted no background. The [corrected capture](verification/screenshots/select-all.png) shows selection across syntax runs and newline cells. Run `verification/tools/shortcuts.sh` from the repository root with Cage, Xvfb, xdotool, ImageMagick and a Vulkan ICD. The script passed on a nested Wayland desktop. It checks saved bytes after select-all replacement, Ctrl+Home, Ctrl+Shift+Right, bold, undo, Ctrl+End, word deletion, clipboard copy, paste, cut and redo. DNF resolved the revision 2 to 3 upgrade in a dry run. No new Windows or macOS verification for this change.
+32/32 local native tests passed. The original Ctrl+A changed the selection but the text nodes painted no background. The [corrected capture](verification/screenshots/select-all.png) shows selection across syntax runs and newline cells. Run `verification/tools/shortcuts.sh` from the repository root with Cage, Xvfb, xdotool, ImageMagick and a Vulkan ICD. The script passed on a nested Wayland desktop. It checks saved bytes after select-all replacement, Ctrl+Home, Ctrl+Shift+Right, bold, undo, Ctrl+End, word deletion, clipboard copy, paste, cut and redo. DNF resolved the revision 2 to 3 upgrade in a dry run. The same editor revision passed 32 native tests on both Windows and macOS. Native keyboard events and system clipboard behavior on those desktops still need manual verification.
+
+
+## Shared shortcuts across packages
+
+The [package test](verification/package-tests.txt) verified identical stripped executables for the Linux x86-64 portable archive, RPM, DEB and AppImage. Each extracted package launched on a private X11 display and passed the nested Wayland keyboard test. Reproduce with `CHECK_SHORTCUTS=1 scripts/test-packages.sh`. The test requires the dependencies above and a Cage build that supports an X11 backend. The four hosted jobs exercised the same selection, shortcut and Unicode tests via the native headless harness. On macOS the primary shortcut modifier maps to Command. System-level keyboard testing remains separate.
+
+The downloaded Ubuntu x86-64 archive also passed the [Wayland keyboard test on Fedora](verification/ubuntu-on-fedora.txt).

@@ -1,3 +1,4 @@
-Window visible after 170 ms
+Window visible after 168 ms
   RSS     TIME     ELAPSED
-170424 00:00:00      00:01
+170148 00:00:00      00:01
+Wayland shortcut checks passed
