@@ -1,0 +1,50 @@
+namespace bloodmark
+
+priv fn vscode_color(s: str) -> Option<str> {
+    if valid_hex(s) { return .Some(s.clone()) }
+    if s.len() == 9 && s.ends_with("ff") && s.is_char_boundary(7) && valid_hex(s[0..7]) { return .Some(s[0..7].clone()) }
+    .None
+}
+
+priv fn map_scope(mut syntax: Map<str,str>, scope: str, fg: str) {
+    if !scope.contains("markdown") && !scope.starts_with("markup.") { return }
+    for (part, token) in [("heading","heading"),("bold","bold"),("italic","italic"),("link","link"),("raw","code"),("quote","blockquote"),("list","listMarker"),("punctuation","punctuation")] {
+        if scope.contains(part) { syntax.insert(token.clone(), fg.clone()) }
+    }
+}
+
+pub fn import_vscode(raw: str) -> Option<str> {
+    if raw.len() > 65536 { return .None }
+    let .Ok(v) = try std.json.decode_value_bytes(raw,12) else { return .None }
+    let colors = Map.new<str,str>()
+    let syntax = Map.new<str,str>()
+    if v.get_view("colors") is .Some(c) {
+        for (src, dst) in [("editor.background","editor.background"),("editor.background","window.background"),("editor.foreground","editor.foreground"),("editor.foreground","window.foreground"),("sideBar.background","sidebar.background"),("sideBar.foreground","sidebar.foreground"),("list.activeSelectionBackground","sidebar.selectionBackground"),("editorCursor.foreground","editor.cursor"),("editorLineNumber.foreground","editor.lineNumber"),("editorLineNumber.activeForeground","editor.activeLineNumber"),("editor.selectionBackground","editor.selectionBackground"),("editor.lineHighlightBackground","editor.currentLine"),("statusBar.background","statusBar.background"),("statusBar.foreground","statusBar.foreground"),("focusBorder","focus.border"),("textLink.foreground","preview.link")] {
+            if vscode_color(string_field(c,src)) is .Some(color) { colors.insert(dst.clone(),move color) }
+        }
+    }
+    if v.get_view("tokenColors") is .Some(.List { items }) {
+        for i in 0..items.len() {
+            let rule = items[i]
+            let .Some(style) = rule.get_view("settings") else { continue }
+            let .Some(fg) = vscode_color(string_field(style,"foreground")) else { continue }
+            if rule.get_view("scope") is .Some(.List { items: scopes }) {
+                for j in 0..scopes.len() { map_scope(mut syntax, scopes[j].as_str() ?? "", fg) }
+            } else { map_scope(mut syntax, string_field(rule,"scope"), fg) }
+        }
+    }
+    if v.get_view("semanticTokenColors") is .Some(c) {
+        for (src, dst) in [("string","code"),("comment","blockquote"),("keyword","heading"),("operator","punctuation")] {
+            if c.get_view(src) is .Some(token) {
+                let value = token.as_str() ?? string_field(token,"foreground")
+                if vscode_color(value) is .Some(fg) { syntax.insert(dst.clone(), move fg) }
+            }
+        }
+    }
+    if colors.len() == 0 && syntax.len() == 0 { return .None }
+    let kind = if string_field(v,"type") == "light" { "light" } else { "dark" }
+    let label = string_field(v,"name")
+    let title = std.json.encode(if label == "" { "Imported theme" } else { label.clone() })
+    let id = std.perf.now_ns()
+    .Some("{\"schemaVersion\":1,\"id\":\"import.$id\",\"name\":$title,\"type\":\"$kind\",\"colors\":${std.json.encode(colors)},\"syntax\":${std.json.encode(syntax)}}")
+}

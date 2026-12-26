@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.ocean",
+  "name": "Ocean",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#092134",
+    "sidebar.background": "#0c2a41",
+    "header.background": "#092639",
+    "window.foreground": "#e3f4ff",
+    "text.muted": "#9abbcd",
+    "border.default": "#244863",
+    "sidebar.hoverBackground": "#143d58",
+    "sidebar.selectionBackground": "#225177",
+    "accent.primary": "#096eb0",
+    "editor.selectionBackground": "#145476"
+  },
+  "syntax": {
+    "heading": "#63cdfc",
+    "link": "#77eed7",
+    "code": "#f6ba92",
+    "italic": "#f6ba92"
+  }
+}

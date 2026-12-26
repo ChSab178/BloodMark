@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.light",
+  "name": "Bloodmark Light",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "light",
+  "colors": {
+    "window.background": "#fcf9f5",
+    "sidebar.background": "#f0ebe5",
+    "header.background": "#f7f3ee",
+    "window.foreground": "#191815",
+    "text.muted": "#68625c",
+    "border.default": "#dad4cc",
+    "sidebar.hoverBackground": "#eae4dd",
+    "sidebar.selectionBackground": "#ded6cd",
+    "accent.primary": "#d93616",
+    "editor.selectionBackground": "#f7d5c9"
+  },
+  "syntax": {
+    "heading": "#c93414"
+  }
+}

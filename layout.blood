@@ -26,13 +26,13 @@ pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
     v.col("sidebar", ui.Box { w: fixed(width), h: .Fill, style: surface(mut v, t.side), pad: ui.Insets.xy(14.0, 0.0) }) { mut v =>
         v.row("brand", ui.Box { h: fixed(82.0), align: .Center, gap: 10.0, pad: ui.Insets { left: 8.0 } }) { mut v =>
             logo(mut v, t)
-            label(mut v, "wordmark", "Bloodmark", t.ink, if width < 230.0 { 16.0 } else { 20.0 }, ui.FACE_BOLD)
+            label(mut v, "wordmark", "Bloodmark", t.sidebar_fg, if width < 230.0 { 16.0 } else { 20.0 }, ui.FACE_BOLD)
             gap(mut v)
             tool(mut v, t, "New")
         }
         let search = v.style(ui.Style { border: .Some(t.edge), border_w: 1.0, radius: 7.0, hover_bg: .Some(t.hover) })
         v.row("search", ui.Box { h: fixed(38.0), align: .Center, gap: 10.0, style: search, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
-            icon(mut v, "search", "Quick open", t.ink)
+            icon(mut v, "search", "Quick open", t.sidebar_fg)
             label(mut v, "query", "Search", t.muted)
             gap(mut v)
             label(mut v, "hint", if std.os.macos() { "Cmd K" } else { "Ctrl K" }, t.muted, 13.0)
@@ -56,9 +56,9 @@ pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
                 let bg = if e.path == s.doc.path { t.picked } else { t.side }
                 let left = (if e.folder { 2.0 } else { 24.0 }) + 16.0 * e.depth.to_f32()
                 v.row("file$i", ui.Box { h: fixed(34.0), align: .Center, gap: 7.0, pad: ui.Insets { left, right: 4.0 }, style: clickable(mut v, t, bg) }) { mut v =>
-                    if e.folder { icon(mut v, "twist", if s.prefs.expanded.contains(e.path) { "down" } else { "Forward" }, t.ink) }
-                    icon(mut v, "type", if e.folder { "folder" } else { "file" }, t.ink)
-                    let st = v.style(ui.Style { color: .Some(t.ink), font: ui.Font.sized(14.0, ui.FACE_REGULAR) })
+                    if e.folder { icon(mut v, "twist", if includes_path(s.prefs.expanded,e.path) { "down" } else { "Forward" }, t.sidebar_fg) }
+                    icon(mut v, "type", if e.folder { "folder" } else { "file" }, if e.folder { t.folder } else { t.file })
+                    let st = v.style(ui.Style { color: .Some(t.sidebar_fg), font: ui.Font.sized(14.0, ui.FACE_REGULAR) })
                     v.text_box("name", name(e.path), .Fill, fixed(20.0), st)
                     if s.prefs.favorites.contains(e.path) { icon(mut v, "fav", "bookmark", t.accent) }
                 }
@@ -76,7 +76,7 @@ pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
         divider(mut v, t, "divider")
         v.row("tools", ui.Box { h: fixed(52.0), align: .Center }) { mut v =>
             tool(mut v, t, "Settings")
-            label(mut v, "prefs", "Settings", t.ink)
+            label(mut v, "prefs", "Settings", t.sidebar_fg)
             v.on_click(.Do("Settings"))
             gap(mut v)
             tool(mut v, t, "Toggle theme")
@@ -92,7 +92,7 @@ pub fn header(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
         if width > 690.0 && parent(s.doc.path) != "" {
             label(mut v, "directory", "${name(parent(s.doc.path))}   /  ", t.muted)
         }
-        let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(t.ink) })
+        let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(t.header_fg) })
         v.text_box("filename", name(s.doc.path), .Fill, fixed(21.0), st)
         v.on_click(.Do("Documents"))
         if s.doc.dirty() { v.rect("modified", ui.Box { w: fixed(6.0), h: fixed(6.0), style: surface(mut v, t.accent) }) }
@@ -108,12 +108,12 @@ pub fn status(mut v: ui.View<Msg>, s: App, t: Theme) {
     let message = if s.warning != "" { s.warning.clone() } else if d.status != "" { d.status.clone() }
         else if d.dirty() || d.path == "" { "Unsaved" } else { "Saved" }
     divider(mut v, t, "statusEdge")
-    v.row("status", ui.Box { h: fixed(52.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
-        if message == "Saved" { icon(mut v, "saved", "check", t.ink) }
-        label(mut v, "message", message, t.ink, 14.0)
+    v.row("status", ui.Box { style: surface(mut v,t.status_bg), h: fixed(52.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+        if message == "Saved" { icon(mut v, "saved", "check", t.status_fg) }
+        label(mut v, "message", message, if s.warning != "" || d.status != "" { t.alert } else { t.status_fg }, 14.0)
         gap(mut v)
-        label(mut v, "format", if d.path.ends_with(".txt") { "Text" } else { "Markdown" }, t.ink, 14.0)
-        label(mut v, "words", "·   ${d.words} words", t.ink, 14.0)
+        label(mut v, "format", if d.path.ends_with(".txt") { "Text" } else { "Markdown" }, t.status_fg, 14.0)
+        label(mut v, "words", "·   ${d.words} words", t.status_fg, 14.0)
         tool(mut v, t, "Focus", s.focus)
     }
 }
@@ -130,7 +130,7 @@ pub fn splitter(mut v: ui.View<Msg>, t: Theme, side: bool, offset: f32, width: f
 }
 
 pub fn draw(_id: u64, s: App, mut v: ui.View<Msg>) {
-    let t = theme(s.prefs.light)
+    let t = if s.themes.list.is_empty() { theme(s.prefs.light) } else { s.themes.current }
     let width = std.num.max(500.0, v.width())
     let side = if !s.focus && s.prefs.sidebar { std.num.min(s.prefs.width.to_f32(), width * 0.3) } else { 0.0 }
     let work = width - (if side > 0.0 { side + 5.0 } else { 0.0 })

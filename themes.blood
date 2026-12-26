@@ -1,0 +1,138 @@
+namespace bloodmark
+
+pub struct Palette {
+    id: str
+    title: str
+    light: bool
+    parent_id: str = ""
+    colors: Map<str,str> = Map.new<str,str>()
+    raw: str = ""
+    custom: bool = false
+    size: u64 = 0
+    reading: u64 = 0
+}
+
+@derive(std.Json)
+pub struct Appearance {
+    active: str = "bloodmark.dark"
+    day: str = "bloodmark.light"
+    night: str = "bloodmark.dark"
+    fonts: bool = false
+    follow: bool = false
+    scale: u64 = 100
+}
+
+pub struct Registry {
+    list: Vec<Palette> = []
+    dir: str = ""
+    builtins: str = ""
+    prefs: Appearance = Appearance {}
+    current: Theme = theme(false)
+    override_colors: Map<str,str> = Map.new<str,str>()
+    light: bool = false
+    suggested_size: u64 = 0
+    suggested_reading: u64 = 0
+}
+
+pub fn valid_id(id: str) -> bool {
+    if id.len() == 0 || id.len() > 64 || id.contains("..") { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        if std.text.is_ascii_lower(b) || std.text.is_ascii_digit(b) { continue }
+        if i == 0 || (b != 46 && b != 45 && b != 95) { return false }
+    }
+    true
+}
+
+pub fn valid_hex(x: str) -> bool {
+    if x.len() != 7 || !x.starts_with("#") { return false }
+    for i in 1..7 { if !std.text.is_ascii_hexdigit(x.byte(i)) { return false } }
+    true
+}
+
+priv fn string_field(v: std.json.Value, key: str) -> str {
+    let .Some(field) = v.get_view(key) else { return "" }
+    field.as_str() ?? ""
+}
+
+priv fn number_field(v: std.json.Value, key: str) -> u64 {
+    let .Some(field) = v.get_view(key) else { return 0 }
+    field.as_u64() ?? 9999
+}
+
+priv fn tokens(obj: std.json.Value, prefix: str, mut m: Map<str,str>) -> bool {
+    let .Object { keys, values } = obj else { return false }
+    if keys.len() > 96 { return false }
+    for i in 0..keys.len() {
+        let .Some(value) = values[i].as_str() else { return false }
+        if !valid_hex(value) || keys[i].len() > 64 { return false }
+        let k = "$prefix${keys[i]}"
+        if m.contains_str(k) { return false }
+        m.insert(move k, move value)
+    }
+    true
+}
+
+pub fn parse_theme(raw: str) -> Option<Palette> {
+    if raw.len() > 65536 { return .None }
+    let .Ok(v) = try std.json.decode_value_bytes(raw, 12) else { return .None }
+    let id = string_field(v,"id")
+    let title = string_field(v,"name")
+    let kind = string_field(v,"type")
+    let base = string_field(v,"extends")
+    if number_field(v,"schemaVersion") != 1 || !valid_id(id) || (kind != "dark" && kind != "light") { return .None }
+    if title.len() == 0 || title.len() > 80 || (v.get_view("extends") is .Some(_) && !valid_id(base)) { return .None }
+    for ch in title.chars() { if ch < 32 || (ch >= 0x202a && ch <= 0x202e) { return .None } }
+    let p = Palette { id: move id, title: move title, light: kind == "light", parent_id: move base, raw: raw.clone() }
+    if v.get_view("colors") is .Some(c) && !tokens(c, "", mut p.colors) { return .None }
+    if v.get_view("syntax") is .Some(c) && !tokens(c, "syntax.", mut p.colors) { return .None }
+    if v.get_view("typography") is .Some(t) {
+        if !t.is_object() { return .None }
+        p.size = number_field(t,"editorFontSize")
+        p.reading = number_field(t,"previewFontSize")
+        if t.get_view("editorFontSize") is .Some(_) && (p.size < 11 || p.size > 32) { return .None }
+        if t.get_view("previewFontSize") is .Some(_) && (p.reading < 14 || p.reading > 32) { return .None }
+    }
+    .Some(move p)
+}
+
+pub fn lookup(r: Registry, id: str) -> Option<u64> {
+    for i in 0..r.list.len() { if r.list[i].id == id { return .Some(i) } }
+    .None
+}
+
+priv fn merge(mut dst: Map<str,str>, src: Map<str,str>) {
+    for key in src.keys() { dst.insert(key.clone(), src.get_str(key) ?? "") }
+}
+
+// Build a complete candidate before touching the working palette.
+pub fn activate(mut r: Registry, id: str) -> bool {
+    let chain: Vec<u64> = []
+    let key = id.clone()
+    while key != "" {
+        let .Some(i) = lookup(r, key) else { return false }
+        if chain.contains(i) || chain.len() >= 16 { return false }
+        chain.push(i)
+        key = r.list[i].parent_id.clone()
+    }
+    if chain.is_empty() { return false }
+    let light = r.list[chain[0]].light
+    let merged = Map.new<str,str>()
+    r.suggested_size = 0
+    r.suggested_reading = 0
+    while (try chain.pop()) is .Ok(i) {
+        merge(mut merged, r.list[i].colors)
+        if r.list[i].size != 0 { r.suggested_size = r.list[i].size }
+        if r.list[i].reading != 0 { r.suggested_reading = r.list[i].reading }
+    }
+    merge(mut merged, r.override_colors)
+    r.current = resolve_colors(light, merged)
+    r.light = light
+    true
+}
+
+pub fn theme_file(path: str) -> Option<str> needs { std.sys.Fs } {
+    let .Ok(buf) = try std.sys.Fs.read_regular_bounded_nofollow(path, 65536) else { return .None }
+    let .Ok(raw) = try std.text.from_utf8_slice(buf.view_of()) else { return .None }
+    .Some(move raw)
+}

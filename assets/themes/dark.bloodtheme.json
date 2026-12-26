@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.dark",
+  "name": "Bloodmark Dark",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#101013",
+    "sidebar.background": "#18181b",
+    "header.background": "#121215",
+    "window.foreground": "#f4f0e9",
+    "text.muted": "#aaa7a2",
+    "border.default": "#303034",
+    "sidebar.hoverBackground": "#27272b",
+    "sidebar.selectionBackground": "#303033",
+    "accent.primary": "#e84422",
+    "editor.selectionBackground": "#573029"
+  },
+  "syntax": {
+    "heading": "#ff7148"
+  }
+}

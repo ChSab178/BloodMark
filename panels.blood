@@ -24,9 +24,9 @@ pub fn shortcuts(mut v: ui.View<Msg>, s: App) {
 }
 
 pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
-    let veil = v.style(ui.Style { bg: .Some(rgb(0x101013).with_alpha(0.35)), overlay: true })
-    let card = v.style(ui.Style { bg: .Some(t.side), radius: 8.0, border: .Some(t.edge), border_w: 1.0, clip_children: true })
-    let field = ui.FieldSpec { style: v.style(ui.Style { bg: .Some(t.page), color: .Some(t.ink), caret_ink: .Some(t.syntax), radius: 5.0, pad: ui.Insets.xy(8.0, 4.0) }) }
+    let veil = v.style(ui.Style { bg: .Some(t.ink.with_alpha(0.12)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(t.panel), radius: 8.0, border: .Some(t.edge), border_w: 1.0, clip_children: true })
+    let field = ui.FieldSpec { style: v.style(ui.Style { bg: .Some(t.field), color: .Some(t.ink), caret_ink: .Some(t.cursor), radius: 5.0, pad: ui.Insets.xy(8.0, 4.0) }) }
     let action = s.panel.clone()
     let height = std.num.max(200.0, v.height() - 190.0)
     v.col("veil", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { top: 76.0 }, style: veil }) { mut v =>
@@ -36,10 +36,10 @@ pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
                 gap(mut v)
                 v.button_styled("close", "Esc", clickable(mut v, t, t.side), .Do("Escape"))
             }
-            let path = action == "Rename or move" || action == "Duplicate" || action == "Open" || action == "Open folder" || action == "Save as" || action == "New folder" || action.starts_with("Export ")
+            let path = action == "Install theme" || action == "Import VS Code" || action == "Edit overrides" || action == "Rename or move" || action == "Duplicate" || action == "Open" || action == "Open folder" || action == "Save as" || action == "New folder" || action.starts_with("Export ")
             let find = action == "Find" || action == "Replace"
-            if action == "Commands" || action == "Quick open" || action == "Search workspace" || path || find {
-                if path { label(mut v, "path", "Local path", t.muted, 13.0) }
+            if action == "Themes" || action == "Commands" || action == "Quick open" || action == "Search workspace" || path || find {
+                if path { label(mut v, "path", if action == "Edit overrides" { "JSON color overrides" } else { "Local path" }, t.muted, 13.0) }
                 v.field("query", action, s.query, field, { move value => .Query(move value) })
             }
             if action == "Replace" { v.field("replace", "Replacement", s.replacement, field, { move value => .Replacement(move value) }) }
@@ -77,7 +77,7 @@ pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
                     v.button_box("item$i", items[i], .Fill, fixed(25.0), clickable(mut v, t, bg, 14.0), if action == "Documents" { Msg.Switch(i) } else { Msg.Do(items[i].clone()) })
                 }
             }
-            if s.warning != "" { label(mut v, "warning", s.warning, t.syntax, 13.0) }
+            if s.warning != "" { label(mut v, "warning", s.warning, t.alert, 13.0) }
         }
         v.describe_dialog()
     }

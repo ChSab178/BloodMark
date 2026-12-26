@@ -1,5 +1,6 @@
 namespace bloodmark
 
+@derive(Copy)
 pub struct Theme {
     page: ui.Color
     side: ui.Color
@@ -12,11 +13,46 @@ pub struct Theme {
     accent: ui.Color
     selection: ui.Color
     syntax: ui.Color
+    cursor: ui.Color = rgb(0)
+    numbers: ui.Color = rgb(0)
+    active_number: ui.Color = rgb(0)
+    current: ui.Color = rgb(0)
+    paper: ui.Color = rgb(0)
+    prose: ui.Color = rgb(0)
+    heading: ui.Color = rgb(0)
+    link: ui.Color = rgb(0)
+    quote: ui.Color = rgb(0)
+    code_bg: ui.Color = rgb(0)
+    editor: ui.Color = rgb(0)
+    source: ui.Color = rgb(0)
+    status_bg: ui.Color = rgb(0)
+    status_fg: ui.Color = rgb(0)
+    sidebar_fg: ui.Color = rgb(0)
+    header_fg: ui.Color = rgb(0)
+    focus: ui.Color = rgb(0)
+    alert: ui.Color = rgb(0)
+    strong: ui.Color = rgb(0)
+    italic: ui.Color = rgb(0)
+    code: ui.Color = rgb(0)
+    url: ui.Color = rgb(0)
+    list: ui.Color = rgb(0)
+    task: ui.Color = rgb(0)
+    punct: ui.Color = rgb(0)
+    quoted: ui.Color = rgb(0)
+    check: ui.Color = rgb(0)
+    check_fg: ui.Color = rgb(0)
+    panel: ui.Color = rgb(0)
+    field: ui.Color = rgb(0)
+    folder: ui.Color = rgb(0)
+    file: ui.Color = rgb(0)
+    button: ui.Color = rgb(0)
+    inline_bg: ui.Color = rgb(0)
+    table: ui.Color = rgb(0)
 }
 
 pub fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
-pub fn theme(light: bool) -> Theme {
+priv fn base_theme(light: bool) -> Theme {
     if light {
         return Theme {
             page: rgb(0xfcf9f5), side: rgb(0xf0ebe5), head: rgb(0xf7f3ee)
@@ -33,6 +69,65 @@ pub fn theme(light: bool) -> Theme {
     }
 }
 
+pub fn theme(light: bool) -> Theme { resolve_colors(light, Map.new<str,str>()) }
+
+priv fn color(m: Map<str,str>, key: str, fallback: ui.Color) -> ui.Color {
+    let .Some(value) = m.get_cloned_str(key) else { return fallback }
+    let hex = std.num.parse_u64_radix(value[1..7], 16) ?? 0
+    rgb(hex.to_u32())
+}
+
+pub fn resolve_colors(light: bool, m: Map<str,str>) -> Theme {
+    let t = base_theme(light)
+    t.page = color(m, "window.background", t.page)
+    t.side = color(m, "sidebar.background", t.side)
+    t.head = color(m, "header.background", t.head)
+    t.ink = color(m, "window.foreground", t.ink)
+    t.muted = color(m, "text.muted", t.muted)
+    t.edge = color(m, "border.default", t.edge)
+    t.hover = color(m, "sidebar.hoverBackground", t.hover)
+    t.picked = color(m, "sidebar.selectionBackground", t.picked)
+    t.accent = color(m, "accent.primary", t.accent)
+    t.selection = color(m, "editor.selectionBackground", t.selection)
+    t.syntax = color(m, "syntax.heading", t.syntax)
+    t.cursor = color(m, "editor.cursor", t.syntax)
+    t.numbers = color(m, "editor.lineNumber", t.muted)
+    t.active_number = color(m, "editor.activeLineNumber", t.ink)
+    t.paper = color(m, "preview.background", t.page)
+    t.prose = color(m, "preview.foreground", t.ink)
+    t.heading = color(m, "preview.heading", t.prose)
+    t.quote = color(m, "preview.blockquoteBorder", t.accent)
+    t.code_bg = color(m, "preview.codeBackground", t.side)
+    t.editor = color(m, "editor.background", t.page)
+    t.source = color(m, "editor.foreground", t.ink)
+    t.status_bg = color(m, "statusBar.background", t.head)
+    t.status_fg = color(m, "statusBar.foreground", t.ink)
+    t.sidebar_fg = color(m, "sidebar.foreground", t.ink)
+    t.header_fg = color(m, "header.foreground", t.ink)
+    t.focus = color(m, "focus.border", t.syntax)
+    t.alert = color(m, "error.foreground", t.syntax)
+    t.strong = color(m, "syntax.bold", t.syntax)
+    t.italic = color(m, "syntax.italic", t.syntax)
+    t.code = color(m, "syntax.code", t.syntax)
+    t.url = color(m, "syntax.link", t.syntax)
+    t.list = color(m, "syntax.listMarker", t.syntax)
+    t.task = color(m, "syntax.taskMarker", t.list)
+    t.punct = color(m, "syntax.punctuation", t.syntax)
+    t.quoted = color(m, "syntax.blockquote", t.syntax)
+    t.check = color(m, "preview.checkbox", t.accent)
+    t.check_fg = color(m, "preview.checkmark", rgb(0xffffff))
+    t.panel = color(m, "panel.background", t.side)
+    t.field = color(m, "input.background", t.page)
+    t.folder = color(m, "icon.folder", t.sidebar_fg)
+    t.file = color(m, "icon.file", t.sidebar_fg)
+    t.button = color(m, "button.hoverBackground", t.hover)
+    t.inline_bg = color(m, "preview.inlineBackground", t.hover)
+    t.table = color(m, "preview.tableBackground", t.code_bg)
+    t.link = color(m, "preview.link", t.url)
+    t.current = color(m, "editor.currentLine", ui.Color.mix_srgb(t.editor, t.hover, 0.22))
+    t
+}
+
 pub fn fixed(n: f32) -> ui.Sizing { .Fixed { pt: n } }
 
 pub fn surface(mut v: ui.View<Msg>, bg: ui.Color) -> ui.StyleId {
@@ -41,7 +136,7 @@ pub fn surface(mut v: ui.View<Msg>, bg: ui.Color) -> ui.StyleId {
 
 pub fn clickable(mut v: ui.View<Msg>, t: Theme, bg: ui.Color, size: f32 = 15.0) -> ui.StyleId {
     v.style(ui.Style {
-        radius: 6.0, bg: .Some(bg), hover_bg: .Some(t.hover), pressed_bg: .Some(t.selection)
+        radius: 6.0, bg: .Some(bg), hover_bg: .Some(t.button), pressed_bg: .Some(t.selection)
         font: ui.Font.sized(size, ui.FACE_MEDIUM), color: .Some(t.ink), clip_children: true
     })
 }
@@ -70,6 +165,13 @@ pub fn logo(mut v: ui.View<Msg>, t: Theme) {
         let right = ui.canvas.Pt { x: 18.5, y: 26.0 }
         c.tri_solid(left, right, ui.canvas.Pt { x: 14.0, y: 18.0 }, t.side, 0)
         c.tri_solid(left, right, ui.canvas.Pt { x: 14.0, y: 32.0 }, t.side, 0)
+        for j in 0..5 {
+            let f = j.to_f32()
+            stroke(mut c,t.side,14.0-f,26.0,14.0,19.0)
+            stroke(mut c,t.side,14.0+f,26.0,14.0,19.0)
+            stroke(mut c,t.side,14.0-f,26.0,14.0,32.0)
+            stroke(mut c,t.side,14.0+f,26.0,14.0,32.0)
+        }
         stroke(mut c, t.side, 14.0, 30.0, 14.0, 39.0)
     }
 }
@@ -179,3 +281,4 @@ pub fn path(mut c: ui.canvas.Ctx, ink: ui.Color, p: [f32]) {
         i += 2
     }
 }
+

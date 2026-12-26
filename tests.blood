@@ -164,7 +164,7 @@ test "nested workspace search, switch, move and reload" {
     provide { std.sys.Host } {
         let tmp = std.r#test.TempDir.new()?
         defer std.r#test.TempDir.close_quiet(move tmp)
-        let nested = tmp.join("sub")?
+        let nested = std.path.join(tmp.path(),"sub")
         std.sys.Fs.make_dir_all(nested)?
         let a = std.path.join(nested, "first note.md")
         let b = tmp.join("next.txt")?

@@ -17,6 +17,7 @@ pub enum Msg {
     Autosave(u64)
     Recover(u64)
     Render(u64)
+    WindowFocus(bool)
     Copy(str)
     Link(str)
 }
@@ -31,8 +32,10 @@ pub fn shell(s: App, mut sh: ui.app.Shell<u64, Msg>) {
             close: .Ask
         }
         theme: if s.prefs.light { .Light } else { .Dark }
+        motion: .Reduced
         capacity: 4096
     })
+    sh.on_change({ info => .WindowFocus(info.focused) })
     sh.on_close(.Do("Quit"))
     sh.on_quit(.Do("Quit"))
 }
@@ -75,6 +78,9 @@ pub fn run(session: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process,
     defer r.close()
     let bin = parent(std.sys.Process.self_path() ?? "")
     let assets = std.sys.Env.var("BLOODMARK_ASSETS") ?? std.path.join(bin, "assets")
+    load_appearance(mut s, parent(session), assets)
+    follow_system(mut s)
+    let scale: u64 = 100
     let serif = if std.os.macos() || std.os.windows() { "Georgia" } else { "Liberation Serif" }
     let mono = if std.os.macos() { "Menlo" } else if std.os.windows() { "Consolas" } else { "Liberation Mono" }
     for i in 0..5 {
@@ -91,6 +97,10 @@ pub fn run(session: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process,
         })
         if r.has_open_error(1) { return 2 }
         if r.is_open(1) { opened = true; s.handle = r.window_handle(1) }
+        if s.handle != 0 && scale != s.themes.prefs.scale {
+            scale = s.themes.prefs.scale
+            let _ = ui.WindowHost.set_ui_scale(s.handle,scale * 10)
+        }
         if !more || s.quit { break }
     }
     if opened { persist(mut s); return 0 }

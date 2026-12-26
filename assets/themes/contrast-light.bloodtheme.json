@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.contrast-light",
+  "name": "High Contrast Light",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "light",
+  "colors": {
+    "window.background": "#ffffff",
+    "sidebar.background": "#f6f6f6",
+    "header.background": "#ffffff",
+    "window.foreground": "#000000",
+    "text.muted": "#252525",
+    "border.default": "#171717",
+    "sidebar.hoverBackground": "#e4efff",
+    "sidebar.selectionBackground": "#b8d9ff",
+    "accent.primary": "#001dab",
+    "editor.selectionBackground": "#ffd676"
+  },
+  "syntax": {
+    "heading": "#0027a9",
+    "link": "#780036",
+    "code": "#005744",
+    "italic": "#005744"
+  }
+}

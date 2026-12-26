@@ -46,7 +46,7 @@ pub fn navigate(mut d: Document, key: ui.KeyIn, shift: bool, prefs: Settings) {
 pub fn point(mut d: Document, x: f32, y: f32, p: Settings, width: f32, extend: bool) {
     let size = p.size.to_f32()
     let gutter = gutter_width(d, p)
-    let row = (std.num.max(0.0, y - 18.0) / (size * 1.6)).to_u64()
+    let row = (std.num.max(0.0, y - 21.0) / (size * 1.6)).to_u64()
     let visible = rows(d, p, width, std.num.min(512, row + 1))
     let segment = visible[visible.len() - 1]
     let col = (std.num.max(0.0, x - gutter) / (size * 0.603) + 0.5).to_u64()
@@ -65,28 +65,29 @@ pub fn gutter_width(d: Document, p: Settings) -> f32 {
 }
 
 pub fn input(mut app: App, move e: ui.InputEvent) {
-    let size = app.prefs.size.to_f32()
+    let opts = editor_settings(app)
+    let size = opts.size.to_f32()
     app.preview = 0
     match move e.kind {
         .Text { text } => {
-            if app.prefs.pairs {
+            if opts.pairs {
                 for (left, right) in [("(", ")"), ("[", "]"), ("{", "}")] {
                     if text == left { app.doc.wrap(left, right); return }
                 }
             }
             app.doc.insert(text)
         }
-        .Key { key, .. } => navigate(mut app.doc, key, e.mods.shift, app.prefs)
+        .Key { key, .. } => navigate(mut app.doc, key, e.mods.shift, opts)
         .Down { clicks, .. } => {
             app.dragging = true
-            point(mut app.doc, e.x, e.y, app.prefs, e.rect.w, e.mods.shift)
+            point(mut app.doc, e.x, e.y, opts, e.rect.w, e.mods.shift)
             if clicks >= 2 {
                 let line = app.doc.line_at(app.doc.caret)
                 app.doc.anchor = app.doc.starts[line]
                 app.doc.caret = app.doc.end_at(line)
             }
         }
-        .Move => { if app.dragging { point(mut app.doc, e.x, e.y, app.prefs, e.rect.w, true) } }
+        .Move => { if app.dragging { point(mut app.doc, e.x, e.y, opts, e.rect.w, true) } }
         .Cancel => app.dragging = false
         .Up { .. } => app.dragging = false
         .Wheel { dy, .. } => {
@@ -100,8 +101,8 @@ pub fn input(mut app: App, move e: ui.InputEvent) {
     let line = app.doc.line_at(app.doc.caret)
     if line < app.doc.top { app.doc.top = line }
     if line >= app.doc.top + rows { app.doc.top = line - rows + 1 }
-    if app.prefs.wrap && line > app.doc.top {
-        let visible = bloodmark.rows(app.doc, app.prefs, e.rect.w, rows)
+    if opts.wrap && line > app.doc.top {
+        let visible = bloodmark.rows(app.doc, opts, e.rect.w, rows)
         if visible[visible.len()-1].end < app.doc.caret { app.doc.top = line }
     }
 }

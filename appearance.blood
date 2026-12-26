@@ -1,0 +1,194 @@
+namespace bloodmark
+
+pub fn pref_path(r: Registry) -> str { std.path.join(parent(r.dir), "appearance.json") }
+
+pub fn store_appearance(mut s: App) needs { std.sys.Fs } {
+    if s.themes.dir != "" && !atomic(pref_path(s.themes), std.json.encode(s.themes.prefs)) {
+        s.warning = "Could not save appearance"
+    }
+}
+
+pub fn library(mut r: Registry, dir: str, custom: bool) needs { std.sys.Fs } {
+    let files = std.sys.Fs.list(dir) ?? []
+    let names: Vec<str> = []
+    for file in files {
+        if file.kind is .File && file.name.ends_with(".bloodtheme.json") { names.push(file.name.clone()) }
+        if names.len() == 128 { break }
+    }
+    names.sort()
+    for file in names {
+        let .Some(raw) = theme_file(std.path.join(dir, file)) else { continue }
+        let .Some(p) = parse_theme(raw) else { continue }
+        if lookup(r, p.id) is .Some(_) || (custom && (p.id.starts_with("bloodmark.") || file != "${p.id}.bloodtheme.json")) { continue }
+        p.custom = custom
+        r.list.push(move p)
+    }
+}
+
+pub fn reload_themes(mut s: App) needs { std.sys.Fs } {
+    let r = Registry { dir: s.themes.dir.clone(), builtins: s.themes.builtins.clone(), prefs: s.themes.prefs.clone() }
+    if r.dir == "" { return }
+    library(mut r, r.builtins, false)
+    library(mut r, r.dir, true)
+    let overrides = std.path.join(r.dir, "overrides.json")
+    if std.sys.Fs.exists(overrides) ?? false {
+        let raw = theme_file(overrides) ?? ""
+        let .Ok(v) = try std.json.decode_value_bytes(raw, 3) else { s.warning = "Invalid overrides"; return }
+        if !tokens(v,"",mut r.override_colors) { s.warning = "Invalid overrides"; return }
+    }
+    let id = r.prefs.active.clone()
+    if !activate(mut r, id) {
+        s.warning = "Theme unavailable or invalid inheritance"
+        if !s.themes.list.is_empty() { return }
+        r.prefs.active = "bloodmark.dark"
+        if !activate(mut r, "bloodmark.dark") { return }
+    }
+    s.prefs.light = r.light
+    s.themes = move r
+}
+
+pub fn load_appearance(mut s: App, dir: str, assets: str) needs { std.sys.Fs } {
+    s.themes.dir = std.path.join(dir, "themes")
+    s.themes.builtins = std.path.join(assets, "themes")
+    if !(std.sys.Fs.exists(s.themes.dir) ?? true) {
+        if (try std.sys.Fs.create_dir_mode(s.themes.dir,448)) is .Err(_) { s.warning = "Cannot create theme directory" }
+    }
+    if s.prefs.light { s.themes.prefs.active = "bloodmark.light" }
+    if theme_file(pref_path(s.themes)) is .Some(raw) && (try std.json.decode<Appearance>(raw)) is .Ok(p) {
+        s.themes.prefs = p.clone()
+    }
+    if s.themes.prefs.scale < 100 || s.themes.prefs.scale > 150 { s.themes.prefs.scale = 100 }
+    reload_themes(mut s)
+}
+
+pub fn apply_theme(mut s: App, id: str) needs { std.sys.Fs } {
+    if activate(mut s.themes, id) {
+        s.prefs.light = s.themes.light
+        s.themes.prefs.active = id.clone()
+        store_appearance(mut s)
+    } else { s.warning = "Invalid parent or inheritance cycle" }
+}
+
+pub fn theme_label(p: Palette) -> str {
+    let group = if p.custom { "Installed" } else { "Built-in" }
+    "$group   ${p.title}   ·   ${p.id}"
+}
+
+pub fn preview_theme(mut s: App) {
+    if s.panel != "Themes" { return }
+    let .Some(label) = choices(s).get_cloned(s.index) else { return }
+    for p in s.themes.list {
+        if theme_label(p) == label {
+            let id = p.id.clone()
+            if !activate(mut s.themes, id) { s.warning = "Cannot resolve inherited theme" }
+            return
+        }
+    }
+}
+
+pub fn install_theme(mut s: App, raw: str) needs { std.sys.Fs } {
+    let .Some(p) = parse_theme(raw) else { s.warning = "Invalid Bloodmark theme"; return }
+    let id = p.id.clone()
+    if id.starts_with("bloodmark.") || lookup(s.themes, id) is .Some(_) || s.themes.list.len() >= 128 {
+        s.warning = "Reserved or duplicate ID, or library full"
+        return
+    }
+    let candidate = s.themes.clone()
+    candidate.list.push(move p)
+    if !activate(mut candidate, id) { s.warning = "Missing or circular parent"; return }
+    if !create(std.path.join(s.themes.dir, "$id.bloodtheme.json"),raw) { s.warning = "Cannot install theme"; return }
+    s.themes.prefs.active = id.clone()
+    reload_themes(mut s)
+    apply_theme(mut s, id)
+}
+
+pub fn theme_path(mut s: App, path: str) needs { std.sys.Fs } {
+    if s.panel == "Install theme" || s.panel == "Import VS Code" {
+        let .Some(raw) = theme_file(path) else { s.warning = "Choose a regular UTF-8 file up to 64 KiB"; return }
+        if s.panel == "Install theme" { install_theme(mut s, raw) }
+        else {
+            let .Some(data) = import_vscode(raw) else { s.warning = "Unsupported VS Code JSON"; return }
+            install_theme(mut s, data)
+        }
+    } else {
+        let .Some(i) = lookup(s.themes,s.themes.prefs.active) else { return }
+        if !create(path,s.themes.list[i].raw) { s.warning = "Choose an unused path" }
+    }
+}
+
+pub fn appearance_command(mut s: App, action: str) needs { std.sys.Fs, std.sys.Process, ui.desktop.Host } {
+    let id = s.themes.prefs.active.clone()
+    if action == "Themes" || action == "Preferences: Color Theme" {
+        panel(mut s, "Themes")
+        s.index = lookup(s.themes,id) ?? 0
+    } else if action == "Appearance" { panel(mut s,"Appearance") }
+    else if action == "Reload themes" { reload_themes(mut s) }
+    else if action == "Install theme" || action == "Import VS Code" || action == "Export theme" {
+        dialog(mut s, action)
+        if s.query != "" { do_path(mut s) }
+    } else if action == "Open themes folder" {
+        if !reveal(std.path.join(s.themes.dir,"overrides.json")) { s.warning = "Cannot open themes folder" }
+    } else if action == "Edit overrides" {
+        panel(mut s,"Edit overrides")
+        s.query = theme_file(std.path.join(s.themes.dir,"overrides.json")) ?? "{}"
+    } else if action == "Duplicate theme" {
+        let copy = "local.copy${s.themes.list.len()}"
+        let kind = if s.themes.light { "light" } else { "dark" }
+        install_theme(mut s,"{\"schemaVersion\":1,\"name\":\"Copy of $id\",\"id\":\"$copy\",\"extends\":\"$id\",\"type\":\"$kind\"}")
+    } else if action == "Remove current theme" { panel(mut s,"Confirm removal") }
+    else if action == "Remove theme file" {
+        for p in s.themes.list { if p.parent_id == id { s.warning = "Used by ${p.title}"; return } }
+        if lookup(s.themes,id) is .Some(i) && s.themes.list[i].custom {
+            if (try std.sys.Fs.remove(std.path.join(s.themes.dir,"$id.bloodtheme.json"))) is .Err(_) { s.warning = "Cannot remove theme"; return }
+            s.themes.prefs = Appearance {}
+            reload_themes(mut s)
+            store_appearance(mut s)
+            panel(mut s,"Appearance")
+        }
+    } else if action == "Reset appearance" {
+        if !atomic(std.path.join(s.themes.dir,"overrides.json"),"{}") { s.warning = "Cannot reset overrides"; return }
+        s.themes.prefs = Appearance {}
+        reload_themes(mut s)
+        store_appearance(mut s)
+    } else if action == "Use for light" || action == "Use for dark" {
+        if action == "Use for light" { s.themes.prefs.day = id.clone() } else { s.themes.prefs.night = id.clone() }
+        store_appearance(mut s)
+    } else if action.starts_with("Follow system") {
+        s.themes.prefs.follow = !s.themes.prefs.follow
+        follow_system(mut s)
+        if s.warning != "" { s.themes.prefs.follow = false }
+        store_appearance(mut s)
+    } else if action.starts_with("Theme font sizes") {
+        s.themes.prefs.fonts = !s.themes.prefs.fonts
+        store_appearance(mut s)
+    } else if action.starts_with("Interface scale") {
+        s.themes.prefs.scale = if s.themes.prefs.scale >= 150 { 100 } else { s.themes.prefs.scale + 25 }
+        store_appearance(mut s)
+    }
+}
+
+pub fn set_overrides(mut s: App) needs { std.sys.Fs } {
+    if s.query.len() > 65536 { s.warning = "Overrides exceed 64 KiB"; return }
+    let .Ok(v) = try std.json.decode_value_bytes(s.query,3) else { s.warning = "Expected a JSON object"; return }
+    let m = Map.new<str,str>()
+    if !tokens(v,"",mut m) { s.warning = "Use token names and #RRGGBB values"; return }
+    if !atomic(std.path.join(s.themes.dir,"overrides.json"),s.query) { s.warning = "Cannot save overrides"; return }
+    reload_themes(mut s)
+    panel(mut s,"Appearance")
+}
+
+pub fn editor_settings(s: App) -> Settings {
+    let p = s.prefs
+    Settings {
+        size: if s.themes.prefs.fonts && s.themes.suggested_size != 0 { s.themes.suggested_size } else { p.size }
+        reading: if s.themes.prefs.fonts && s.themes.suggested_reading != 0 { s.themes.suggested_reading } else { p.reading }
+        tab: p.tab, lists: p.lists, wrap: p.wrap, numbers: p.numbers, pairs: p.pairs
+    }
+}
+
+pub fn follow_system(mut s: App) needs { std.sys.Process, std.sys.Fs } {
+    if !s.themes.prefs.follow { return }
+    let .Some(light) = system_light() else { s.warning = "System color preference unavailable"; return }
+    let id = if light { s.themes.prefs.day.clone() } else { s.themes.prefs.night.clone() }
+    if id != s.themes.prefs.active { apply_theme(mut s,id) }
+}

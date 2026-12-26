@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.graphite",
+  "name": "Graphite",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#25262a",
+    "sidebar.background": "#2b2c31",
+    "header.background": "#202125",
+    "window.foreground": "#f2f1ef",
+    "text.muted": "#b3b1b0",
+    "border.default": "#45464c",
+    "sidebar.hoverBackground": "#393b41",
+    "sidebar.selectionBackground": "#494c53",
+    "accent.primary": "#b65d34",
+    "editor.selectionBackground": "#72472f"
+  },
+  "syntax": {
+    "heading": "#ffaf7a",
+    "link": "#efcd93",
+    "code": "#b3cfda",
+    "italic": "#b3cfda"
+  }
+}

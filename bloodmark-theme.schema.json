@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bloodmark color theme",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "type"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+      "not": {
+        "pattern": "\\.\\."
+      }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "type": {
+      "enum": [
+        "dark",
+        "light"
+      ]
+    },
+    "author": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "extends": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+      "not": {
+        "pattern": "\\.\\."
+      }
+    },
+    "typography": {
+      "type": "object",
+      "properties": {
+        "editorFontSize": {
+          "type": "integer",
+          "minimum": 11,
+          "maximum": 32
+        },
+        "previewFontSize": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 32
+        }
+      },
+      "additionalProperties": false
+    },
+    "colors": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "window.background",
+          "sidebar.background",
+          "header.background",
+          "window.foreground",
+          "text.muted",
+          "border.default",
+          "sidebar.hoverBackground",
+          "sidebar.selectionBackground",
+          "accent.primary",
+          "editor.selectionBackground",
+          "editor.cursor",
+          "editor.lineNumber",
+          "editor.activeLineNumber",
+          "editor.currentLine",
+          "preview.background",
+          "preview.foreground",
+          "preview.heading",
+          "preview.link",
+          "preview.blockquoteBorder",
+          "preview.codeBackground",
+          "editor.background",
+          "editor.foreground",
+          "statusBar.background",
+          "statusBar.foreground",
+          "sidebar.foreground",
+          "header.foreground",
+          "focus.border",
+          "error.foreground",
+          "preview.checkbox",
+          "preview.checkmark",
+          "panel.background",
+          "input.background",
+          "icon.folder",
+          "icon.file",
+          "button.hoverBackground",
+          "preview.inlineBackground",
+          "preview.tableBackground"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^#[a-fA-F0-9]{6}$"
+      }
+    },
+    "syntax": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "heading",
+          "bold",
+          "italic",
+          "code",
+          "link",
+          "listMarker",
+          "taskMarker",
+          "punctuation",
+          "blockquote"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^#[a-fA-F0-9]{6}$"
+      }
+    }
+  }
+}

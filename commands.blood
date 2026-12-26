@@ -4,7 +4,7 @@ pub fn commands() -> Vec<str> {
     ["New", "Open", "Open folder", "Save", "Save as", "Save all", "Rename or move", "Duplicate", "Reload from disk", "Close", "Close workspace",
      "Documents", "Recent", "Favorites", "Favorite", "Clear recent", "Quick open", "Search workspace", "Find", "Replace", "Undo", "Redo",
      "Bold", "Italic", "Insert link", "Code block", "Copy path", "Source", "Split", "Preview",
-     "Toggle theme", "Sidebar", "Focus", "Export", "Settings", "About", "Quit"]
+     "Preferences: Color Theme", "Appearance", "Toggle theme", "Sidebar", "Focus", "Export", "Settings", "About", "Quit"]
 }
 
 pub fn fuzzy(text: str, query: str) -> bool {
@@ -25,10 +25,20 @@ pub fn choices(app: App) -> Vec<str> {
     let panel = app.panel
     if panel == "Settings" {
         let p = app.prefs.clone()
-        return ["Toggle theme", "Word wrap  ${p.wrap}", "Line numbers  ${p.numbers}", "Continue lists  ${p.lists}",
+        return ["Appearance", "Toggle theme", "Word wrap  ${p.wrap}", "Line numbers  ${p.numbers}", "Continue lists  ${p.lists}",
             "Pair brackets  ${p.pairs}", "Sync scrolling  ${p.sync}", "Tab width  ${p.tab}",
             "Autosave ms  ${p.autosave}", "Editor size  ${p.size}", "Reading size  ${p.reading}", "About"]
     }
+    if panel == "Appearance" {
+        let p = app.themes.prefs
+        let actions: Vec<str> = ["Themes","Follow system  ${p.follow}","Install theme","Import VS Code","Export theme","Duplicate theme","Edit overrides","Open themes folder","Reload themes","Interface scale  ${p.scale}%","Theme font sizes  ${p.fonts}","Use for light","Use for dark","Reset appearance"]
+        if lookup(app.themes,p.active) is .Some(i) && app.themes.list[i].custom { actions.push("Remove current theme") }
+        return move actions
+    }
+    if panel == "Themes" {
+        for p in app.themes.list { items.push(theme_label(p)) }
+    }
+    if panel == "Confirm removal" { return ["Cancel","Remove theme file"] }
     if panel == "Export" { return ["Export HTML", "Export Markdown", "Export text", "Copy HTML", "Copy Markdown", "Copy text"] }
     if panel == "Document actions" {
         return ["Favorite", "Copy path", "Rename or move", "Duplicate", "Reveal folder", "Remove from recent", "Close"]
@@ -65,6 +75,10 @@ pub fn panel(mut s: App, title: str) {
     if title == "Find" || title == "Replace" {
         s.search = Search { scope: Range { lo: s.doc.lo(), hi: s.doc.hi() } }
     }
+    if s.panel == "Themes" && title != "Themes" {
+        let id = s.themes.prefs.active.clone()
+        let _ = activate(mut s.themes,id)
+    }
     s.panel = title.clone()
     s.query = ""
     s.index = 0
@@ -76,7 +90,10 @@ pub fn do_path(mut s: App) needs { std.sys.Fs } {
     } else { s.query.clone() }
     let action = s.panel.clone()
     if p == "" { return }
-    if action == "Open" {
+    if action == "Install theme" || action == "Import VS Code" || action == "Export theme" {
+        theme_path(mut s,p)
+        if s.warning != "" { return }
+    } else if action == "Open" {
         if !supported(p) { s.warning = "Unsupported extension"; return }
         visit(mut s, p)
         if s.prefs.root == "" { s.prefs.root = parent(p) }
@@ -111,13 +128,29 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
         if s.panel != "" { panel(mut s, "") } else { s.focus = false }
         return
     }
-    if action == "Up" { if s.index > 0 { s.index -= 1 }; return }
-    if action == "Down" { if s.index + 1 < choices(s).len() { s.index += 1 }; return }
+    if action == "Up" { if s.index > 0 { s.index -= 1; preview_theme(mut s) }; return }
+    if action == "Down" { if s.index + 1 < choices(s).len() { s.index += 1; preview_theme(mut s) }; return }
     if action == "Accept" {
+        if s.panel == "Edit overrides" { set_overrides(mut s); return }
         if s.panel == "Find" || s.panel == "Replace" { cmds.send(.Do("Next")); return }
         if s.panel == "Documents" { cmds.send(.Switch(s.index)); return }
         if choices(s).get_cloned(s.index) is .Some(item) { cmds.send(.Do(item.clone())); return }
         do_path(mut s)
+        return
+    }
+    if s.panel == "Themes" {
+        for p in s.themes.list {
+            if theme_label(p) == action {
+                let key = p.id.clone()
+                s.themes.prefs.follow = false
+                apply_theme(mut s,key)
+                if s.warning == "" { panel(mut s,"") }
+                return
+            }
+        }
+    }
+    if action == "Appearance" || action == "Preferences: Color Theme" || (s.panel == "Appearance" && choices(s).contains(action)) || action == "Remove theme file" {
+        appearance_command(mut s, action)
         return
     }
     if action == "Match case" { s.search.exact = !s.search.exact; return }
@@ -157,6 +190,7 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
         panel(mut s, "")
         return
     }
+    if s.themes.prefs.fonts && (action == "Larger" || action == "Smaller" || action == "Reset size" || action.starts_with("Editor size ") || action.starts_with("Reading size ")) { s.themes.prefs.fonts = false; store_appearance(mut s) }
     let settings = s.panel == "Settings"
     if !settings { panel(mut s, "") }
     if action == "New" { visit(mut s, "") }
@@ -239,7 +273,14 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
     else if action == "Focus" { s.focus = !s.focus }
     else if action == "Fullscreen" { cmds.fullscreen() }
     else if action == "Sidebar" { s.prefs.sidebar = !s.prefs.sidebar }
-    else if action == "Toggle theme" { s.prefs.light = !s.prefs.light }
+    else if action == "Toggle theme" {
+        if s.themes.list.is_empty() { s.prefs.light = !s.prefs.light }
+        else {
+            s.themes.prefs.follow = false
+            let id = if s.prefs.light { s.themes.prefs.night.clone() } else { s.themes.prefs.day.clone() }
+            apply_theme(mut s, id)
+        }
+    }
     else if action == "Larger" { s.prefs.size = std.num.min(s.prefs.size + 1, 32) }
     else if action == "Smaller" { s.prefs.size = std.num.max(s.prefs.size, 12) - 1 }
     else if action == "Reset size" { s.prefs.size = 15 }
@@ -262,6 +303,11 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
     let rev = s.doc.body.rev()
     let generation = s.generation
     match move msg {
+        .WindowFocus(focused) => {
+            if focused && !s.focused && s.panel != "Themes" { reload_themes(mut s); follow_system(mut s) }
+            s.focused = focused
+            return
+        }
         .Render(id) => {
             if id == generation && s.prefs.mode != "Source" { s.doc.redraw_preview() }
             return
@@ -298,6 +344,7 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
         .Query(q) => {
             s.query = move q
             s.index = 0
+            preview_theme(mut s)
             if s.panel == "Search workspace" || s.panel == "Quick open" { start_search(mut s, mut cmds) }
             return
         }

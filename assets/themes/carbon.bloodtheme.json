@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.carbon",
+  "name": "Carbon",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#0e1011",
+    "sidebar.background": "#171a1a",
+    "header.background": "#121415",
+    "window.foreground": "#eff5f4",
+    "text.muted": "#9cabac",
+    "border.default": "#334044",
+    "sidebar.hoverBackground": "#233133",
+    "sidebar.selectionBackground": "#334b4e",
+    "accent.primary": "#007b70",
+    "editor.selectionBackground": "#175a56"
+  },
+  "syntax": {
+    "heading": "#59ebd8",
+    "link": "#a8d7ff",
+    "code": "#e6e8b5",
+    "italic": "#e6e8b5"
+  }
+}

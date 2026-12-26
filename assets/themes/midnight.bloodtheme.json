@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.midnight",
+  "name": "Midnight",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#10152a",
+    "sidebar.background": "#151c34",
+    "header.background": "#12182e",
+    "window.foreground": "#e5ebff",
+    "text.muted": "#a3b0da",
+    "border.default": "#2e385c",
+    "sidebar.hoverBackground": "#253054",
+    "sidebar.selectionBackground": "#36416c",
+    "accent.primary": "#8070ec",
+    "editor.selectionBackground": "#443977"
+  },
+  "syntax": {
+    "heading": "#c1a6ff",
+    "link": "#89ddff",
+    "code": "#f5c48a",
+    "italic": "#f5c48a"
+  }
+}

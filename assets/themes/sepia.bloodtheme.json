@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.sepia",
+  "name": "Sepia",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "light",
+  "colors": {
+    "window.background": "#f5ead0",
+    "sidebar.background": "#ebdcbd",
+    "header.background": "#f1e3c7",
+    "window.foreground": "#392819",
+    "text.muted": "#725937",
+    "border.default": "#ceba93",
+    "sidebar.hoverBackground": "#e7d5b3",
+    "sidebar.selectionBackground": "#dbc69d",
+    "accent.primary": "#9f4022",
+    "editor.selectionBackground": "#f2c090"
+  },
+  "syntax": {
+    "heading": "#8d3b20",
+    "link": "#426233",
+    "code": "#734077",
+    "italic": "#734077"
+  }
+}

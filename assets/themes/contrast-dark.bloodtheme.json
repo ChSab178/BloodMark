@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.contrast-dark",
+  "name": "High Contrast Dark",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#030303",
+    "sidebar.background": "#101010",
+    "header.background": "#080808",
+    "window.foreground": "#ffffff",
+    "text.muted": "#e9e9e9",
+    "border.default": "#ffffff",
+    "sidebar.hoverBackground": "#174159",
+    "sidebar.selectionBackground": "#205675",
+    "accent.primary": "#005ba3",
+    "editor.selectionBackground": "#005ba3"
+  },
+  "syntax": {
+    "heading": "#ffe641",
+    "link": "#6efaff",
+    "code": "#ffb8ff",
+    "italic": "#ffb8ff"
+  }
+}

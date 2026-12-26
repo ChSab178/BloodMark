@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.forest",
+  "name": "Forest",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "dark",
+  "colors": {
+    "window.background": "#101d19",
+    "sidebar.background": "#162820",
+    "header.background": "#12221c",
+    "window.foreground": "#e3f1e2",
+    "text.muted": "#a7bfaf",
+    "border.default": "#31483a",
+    "sidebar.hoverBackground": "#203d32",
+    "sidebar.selectionBackground": "#305443",
+    "accent.primary": "#347856",
+    "editor.selectionBackground": "#265e43"
+  },
+  "syntax": {
+    "heading": "#87dda9",
+    "link": "#e8c58d",
+    "code": "#b9d9ed",
+    "italic": "#b9d9ed"
+  }
+}

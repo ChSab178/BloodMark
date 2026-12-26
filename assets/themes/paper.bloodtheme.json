@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodmark.paper",
+  "name": "Paper",
+  "author": "Bloodmark",
+  "version": "1.0.0",
+  "type": "light",
+  "colors": {
+    "window.background": "#fffef9",
+    "sidebar.background": "#f4f4ee",
+    "header.background": "#fafaf4",
+    "window.foreground": "#152637",
+    "text.muted": "#526673",
+    "border.default": "#d3d9d8",
+    "sidebar.hoverBackground": "#e7eeec",
+    "sidebar.selectionBackground": "#d8e6ea",
+    "accent.primary": "#1d6199",
+    "editor.selectionBackground": "#c9e0f8"
+  },
+  "syntax": {
+    "heading": "#164f92",
+    "link": "#006960",
+    "code": "#974501",
+    "italic": "#974501"
+  }
+}

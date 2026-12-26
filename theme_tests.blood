@@ -1,0 +1,66 @@
+namespace bloodmark
+
+test "color inheritance, overrides and transactional rollback" {
+    let r = Registry {}
+    let root = parse_theme("{\"schemaVersion\":1,\"id\":\"a\",\"name\":\"A\",\"type\":\"dark\",\"colors\":{\"editor.cursor\":\"#112244\"}}")
+    let child = parse_theme("{\"schemaVersion\":1,\"id\":\"b\",\"name\":\"B\",\"type\":\"dark\",\"extends\":\"a\",\"syntax\":{\"link\":\"#abcdef\"}}")
+    let .Some(a) = move root else { assert false; return }
+    let .Some(b) = move child else { assert false; return }
+    r.list.push(move a)
+    r.list.push(move b)
+    assert activate(mut r,"b")
+    assert r.current.cursor.b == rgb(0x112244).b
+    assert r.current.link.r == rgb(0xabcdef).r
+    r.override_colors.insert("editor.cursor","#ff0000")
+    assert activate(mut r,"b")
+    assert r.current.cursor.r == 1.0
+    r.list[0].parent_id = "b"
+    assert !activate(mut r,"a")
+    assert r.current.cursor.r == 1.0
+    assert !activate(mut r,"missing")
+}
+
+test "malformed themes and bounded files" {
+    assert !valid_id("../a")
+    assert !valid_hex("#zzzzzz")
+    let prefix = "{\"schemaVersion\":1,\"name\":\"A\",\"id\":\"a\",\"type\":\"dark\","
+    for bad in ["\"colors\":{\"x\":\"#dd\"}", "\"syntax\":false", "\"typography\":{\"editorFontSize\":999}", "\"extends\":\"../bad\""] {
+        assert parse_theme("$prefix$bad}") is .None
+    }
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let s = App {}
+        load_appearance(mut s,tmp.path(),tmp.path())
+        s.warning = ""
+        install_theme(mut s, "${prefix}\"colors\":{\"accent.primary\":\"#11aa33\"}}")
+        assert s.warning == ""
+        assert s.themes.prefs.active == "a"
+        let file = std.path.join(s.themes.dir,"a.bloodtheme.json")
+        assert atomic(file,"{bad")
+        reload_themes(mut s)
+        assert s.themes.current.accent.r == rgb(0x11aa33).r
+        assert s.warning != ""
+        let huge = ""
+        for _ in 0..8193 { huge.push("12345678") }
+        assert atomic(file, huge)
+        assert theme_file(file) is .None
+    }
+}
+
+test "VS Code mapping keeps only supported colors" {
+    let raw = "{\"colors\":{\"editor.background\":\"#112233\"},\"tokenColors\":[{\"scope\":[\"markup.bold.markdown\"],\"settings\":{\"foreground\":\"#ffddee\"}}],\"semanticTokenColors\":{\"string\":\"#123456\"},\"include\":\"file:///ignore\"}"
+    let .Some(data) = import_vscode(raw) else { assert false; return }
+    assert !data.contains("file:")
+    let .Some(p) = parse_theme(data) else { assert false; return }
+    assert p.colors.get_str("syntax.bold")? == "#ffddee"
+    assert p.colors.get_str("syntax.code")? == "#123456"
+    assert p.colors.get_str("editor.background")? == "#112233"
+}
+
+test "syntax markers are independent and UTF8 safe" {
+    let tags = highlight("- [x] **é** and `b`")
+    assert tags[0] == 6 && tags[2] == 7 && tags[8] == 2
+    assert tags[tags.len()-1] == 4
+    assert highlight("1. note")[1] == 6
+}

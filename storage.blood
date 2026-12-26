@@ -44,6 +44,8 @@ pub struct Entry {
 }
 
 pub struct App {
+    themes: Registry = Registry {}
+    focused: bool = false
     prefs: Settings = Settings {}
     doc: Document = document("", "")
     others: Vec<Document> = []
@@ -168,6 +170,15 @@ pub fn load_session(mut app: App, path: str) needs { std.sys.Fs } {
     }
 }
 
+pub fn same_path(a: str, b: str) -> bool {
+    a == b || (std.os.windows() && std.path.normalize(a) == std.path.normalize(b))
+}
+
+pub fn includes_path(paths: Vec<str>, path: str) -> bool {
+    for p in paths { if same_path(p,path) { return true } }
+    false
+}
+
 pub fn scan(dir: str, expanded: Vec<str>, depth: u64, mut out: Vec<Entry>) needs { std.sys.Fs } {
     if depth > 48 || out.len() >= 10000 { return }
     let entries = std.sys.Fs.list(dir) ?? []
@@ -183,7 +194,7 @@ pub fn scan(dir: str, expanded: Vec<str>, depth: u64, mut out: Vec<Entry>) needs
     files.sort()
     for p in folders {
         out.push(Entry { path: p.clone(), depth, folder: true })
-        if expanded.contains(p) { scan(p, expanded, depth + 1, mut out) }
+        if includes_path(expanded,p) { scan(p, expanded, depth + 1, mut out) }
     }
     for p in files { out.push(Entry { path: p.clone(), depth }) }
 }
@@ -197,13 +208,13 @@ pub fn refresh(mut app: App) needs { std.sys.Fs } {
 
 pub fn toggle(mut paths: Vec<str>, path: str) {
     for i in 0..paths.len() {
-        if paths[i] == path { let _ = paths.remove(i) ?? ""; return }
+        if same_path(paths[i],path) { let _ = paths.remove(i) ?? ""; return }
     }
     paths.push(path.clone())
 }
 
 pub fn visit(mut app: App, path: str, history: bool = true) needs { std.sys.Fs } {
-    if path != "" && path == app.doc.path { return }
+    if path != "" && same_path(path,app.doc.path) { return }
     let next = document("", "")
     if path != "" {
         let found = false

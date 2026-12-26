@@ -6,7 +6,7 @@ pub fn dialog(mut s: App, action: str) needs { ui.desktop.Host, std.sys.Process 
         let cmd = std.sys.command("/usr/bin/zenity")
         std.sys.arg(mut cmd, "--file-selection")
         if action == "Open folder" { std.sys.arg(mut cmd, "--directory") }
-        else if action != "Open" { std.sys.arg(mut cmd, "--save") }
+        else if action != "Open" && action != "Install theme" && action != "Import VS Code" { std.sys.arg(mut cmd, "--save") }
         if (try std.sys.Process.run_status(cmd)) is .Ok(result) {
             if result.status is .Code { code: 0 } && result.stdout.ends_with("\n") {
                 s.query = result.stdout[0..result.stdout.len()-1].clone()
@@ -14,7 +14,7 @@ pub fn dialog(mut s: App, action: str) needs { ui.desktop.Host, std.sys.Process 
         }
         return
     }
-    if action == "Open" || action == "Open folder" {
+    if action == "Open" || action == "Open folder" || action == "Install theme" || action == "Import VS Code" {
         let dir = action == "Open folder"
         if (try ui.desktop.open_files(ui.desktop.OpenFileOptions { can_choose_directories: dir, can_choose_files: !dir })) is .Ok(result) {
             if result is .Some(paths) && paths.len() > 0 { s.query = paths[0].clone() }
@@ -45,4 +45,21 @@ pub fn reveal(path: str) -> bool needs { std.sys.Process, std.sys.Fs } {
     let cmd = std.sys.command(program)
     std.sys.arg(mut cmd, dir)
     (try std.sys.Process.run_status(cmd)) is .Ok(result) && result.status is .Code { code: 0 }
+}
+
+// Only invoked on an explicit request, startup or window focus transition.
+pub fn system_light() -> Option<bool> needs { std.sys.Process } {
+    let cmd = std.sys.command(if std.os.windows() { "reg.exe" } else if std.os.macos() { "/usr/bin/defaults" } else { "/usr/bin/gsettings" })
+    if std.os.windows() {
+        for a in ["query","HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize","/v","AppsUseLightTheme"] { std.sys.arg(mut cmd,a) }
+    } else if std.os.macos() {
+        for a in ["read","-g","AppleInterfaceStyle"] { std.sys.arg(mut cmd,a) }
+    } else {
+        for a in ["get","org.gnome.desktop.interface","color-scheme"] { std.sys.arg(mut cmd,a) }
+    }
+    let .Ok(result) = try std.sys.Process.run_status(cmd) else { return .None }
+    if !(result.status is .Code { code: 0 }) { return if std.os.macos() { .Some(true) } else { .None } }
+    let output = std.text.lower(result.stdout)
+    if std.os.windows() { return .Some(output.contains("0x1")) }
+    .Some(!output.contains("dark"))
 }
