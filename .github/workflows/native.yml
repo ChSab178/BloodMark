@@ -75,7 +75,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y clang-19 lld-19 libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool imagemagick libdbus-1-dev time
+          sudo apt-get install -y clang-19 lld-19 libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool imagemagick libdbus-1-dev time rpm cpio
           echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
           if [[ "${{ inputs.stress }}" != true ]]; then scripts/renderer.sh; fi
       - if: inputs.stress
@@ -97,6 +97,20 @@ jobs:
           BLOODMARK_BIN=build/linux-$(uname -m)/bloodmark scripts/virtual-display.sh
           if [[ "${{ inputs.full }}" = true ]]; then benchmarks/run.sh ci --quick; fi
           tar -czf build/linux.tar.gz -C build linux-$(uname -m)
+      - if: runner.os == 'Linux' && matrix.runner == 'ubuntu-24.04' && inputs.full == true
+        name: Build and verify Linux distro packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/deps
+          curl -fsSL --retry 2 https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o build/deps/appimagetool-x86_64.AppImage
+          curl -fsSL --retry 2 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o build/deps/runtime-x86_64
+          chmod +x build/deps/appimagetool-x86_64.AppImage
+          scripts/package-linux.sh
+          test -s build/dist/Bloodmark-x86_64.AppImage
+          test -s build/dist/bloodmark_0.1.0-4_amd64.deb
+          test -s build/dist/bloodmark-0.1.0-4.x86_64.rpm
+          scripts/test-packages.sh
       - if: runner.os == 'macOS'
         run: scripts/package-macos.sh 2>&1 | tee build/tests.log
         shell: bash
@@ -139,6 +153,7 @@ jobs:
             build/*.zip
             build/*.dmg
             build/*setup*.exe
+            build/dist/*
             verification/screenshots/smoke.png
             build/linux.tar.gz
             verification/ci.json

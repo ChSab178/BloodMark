@@ -22,16 +22,18 @@ Bloodmark is a native, local-first Markdown editor built with Blood and `pkg/ui`
 
 ## Releases
 
-Downloads are published on the [GitHub Releases page](https://github.com/ChSab178/BloodMark/releases).
+Downloads are published on the [GitHub Releases page](https://github.com/ChSab178/BloodMark/releases). See the [release and installation guide](RELEASES.md) for per-platform instructions, dependencies and verification limits.
 
 Bloodmark is a development release and is not ready for important documents. Available artifacts are unsigned and should be treated as early builds.
 
 | Platform | Downloads |
 |---|---|
-| Linux x86-64 | [Tarball](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-0.1.0-linux-x86_64.tar.gz) |
-| Linux ARM64 | [Tarball](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-0.1.0-linux-arm64.tar.gz) |
-| Windows x64 | [Portable ZIP](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-windows-x86_64.zip) or [Installer](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-setup-x64.exe) |
-| macOS Apple Silicon | [ZIP](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-macOS-arm64.zip) or [DMG](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-arm64.dmg) |
+| Ubuntu/Debian x86-64 | [DEB package](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/bloodmark_0.1.0-4_amd64.deb) |
+| Fedora/RPM x86-64 | [RPM package](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/bloodmark-0.1.0-4.x86_64.rpm) |
+| Linux x86-64 | [AppImage](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-x86_64.AppImage) · [tarball](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-0.1.0-linux-x86_64.tar.gz) |
+| Linux ARM64 | [tarball](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-0.1.0-linux-arm64.tar.gz) |
+| Windows x64 | [Portable ZIP](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-windows-x86_64.zip) · [Installer](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-setup-x64.exe) |
+| macOS Apple Silicon | [ZIP](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-macOS-arm64.zip) · [DMG](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/Bloodmark-arm64.dmg) |
 
 [SHA-256 checksums](https://github.com/ChSab178/BloodMark/releases/download/v0.1.0/SHA256SUMS.txt)
 
@@ -148,3 +150,4 @@ macOS builds are ad hoc signed and not notarized. Intel macOS is currently block
 - [Known limitations](KNOWN_LIMITATIONS.md)
 - [Architecture](ARCHITECTURE.md)
 - [Themes](THEMES.md)
+- [Releases and installation guide](RELEASES.md)
