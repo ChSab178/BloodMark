@@ -12,7 +12,9 @@ scripts/package-linux.sh
 scripts/test-packages.sh
 ```
 
-The x86-64 script strips a staged copy, keeps an unstripped executable in build/, and creates a tarball. Install dpkg-deb and rpmbuild for DEB and RPM. The builder also recognizes checksum-pinned AppImage tools at the following locations. Continuous upstream URLs may roll forward. If the digest changes, review a new pin before execution.
+The x86-64 script strips a staged copy, keeps an unstripped executable in build/, and creates a portable tarball, DEB, RPM and AppImage when their respective tools are available. The full native GitHub Actions run installs RPM extraction/build tools, downloads the checksum-pinned AppImage toolchain and requires all three distro packages before uploading the artifacts. It extracts each package, checks that the editor executable matches, and launches each package in the isolated desktop fixture. This does not substitute for installing packages on clean end-user distributions.
+
+The local builder needs `dpkg-deb` for DEB, `rpmbuild` for RPM and the checksum-pinned AppImage tools below for AppImage. Continuous upstream URLs can change; the script verifies the expected digest and stops if a downloaded tool does not match.
 
 ```sh
 mkdir -p build/deps
@@ -30,7 +32,7 @@ tar -xzf build/dist/Bloodmark-0.1.0-linux-x86_64.tar.gz -C "$HOME/.local/opt/blo
 "$HOME/.local/opt/bloodmark-0.1/bloodmark/bloodmark"
 ```
 
-All four unpacked local artifacts launched in isolated X11. No real host package installation, clean-distro install, FUSE mount, uninstallation or file-association acceptance test was performed. AppImage intentionally uses host graphics and system text libraries. AppStream metadata and Flatpak are outstanding. The RPM has explicit runtime requirements and skips automatic postprocessing. For a package install use the distro package manager and remove with the same manager. Removing a portable directory or uninstalling preserves ~/.bloodmark.
+Package extraction and isolated-launch checks verify the archive, DEB, RPM and AppImage layouts and editor startup. No clean-host package installation, FUSE mount, uninstallation or file-association acceptance test is performed by that check. AppImage uses host graphics and system text libraries; it is not a fully self-contained runtime. AppStream metadata and Flatpak are outstanding. The RPM has explicit runtime requirements and skips automatic postprocessing. For a package install use the distro package manager and remove with the same manager. Removing a portable directory or uninstalling preserves ~/.bloodmark.
 
 ## Windows and Apple
 
