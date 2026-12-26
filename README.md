@@ -33,10 +33,17 @@ Use Settings → Appearance → Themes for the local theme library. See [customi
 
 ## Project map
 
-- `main.blood`, `platform.blood` manage the native host and platform integration.
-- `document.blood`, `markdown.blood`, `input.blood` handle text, Markdown and editing.
-- `commands.blood`, `storage.blood` handle commands, files and recovery.
-- `themes.blood`, `appearance.blood` and `vscode.blood` handle the library and importer. `language.blood` provides script fonts and partial message lookup.
-- `theme.blood`, `layout.blood`, `panes.blood`, `panels.blood` draw the UI.
-- `package.blood`, `tests.blood`, `scripts/`, `vendor/` support building and verification.
-- `fixtures/`, `design/references/`, `assets/`, `licenses/` hold the sample, design, local resources and notices.
+Bloodmark is a single Blood package. Run the existing build and test commands from the repository root.
+
+| Path | Responsibility |
+|---|---|
+| [package.blood](package.blood) | Dependencies and entry point `bloodmark.main` |
+| [src/app](src/app) | Window lifecycle, command dispatch, sessions and storage |
+| [src/editor](src/editor) | Document model, input, Markdown and search |
+| [src/ui](src/ui) | Layout, panes, panels and shortcuts |
+| [src/themes](src/themes) | Design tokens, appearance settings, theme loading and VS Code import |
+| [src/platform](src/platform) | Desktop services, locale and script fonts |
+| [tests](tests) | Native editor and theme tests |
+| [benchmarks](benchmarks) and [verification](verification) | Performance harness, desktop checks and evidence |
+| [assets](assets), [fixtures](fixtures) and [design](design) | Runtime assets, sample workspace and visual reference |
+| [scripts](scripts), [packaging](packaging), [vendor](vendor) and [licenses](licenses) | Build tools, distribution, pinned dependencies and notices |

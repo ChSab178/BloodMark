@@ -90,3 +90,5 @@ python3 verification/tools/check_artifacts.py build/hosted-RUN_ID
 ```
 
 Linux builds require Git. scripts/offline.sh applies packaging/wayland.patch only to the temporary Blood 0.0.23 host and bootstrap. It adds Wayland window actions through the existing WindowHost FFI and checks compositor decoration and maximized state. Use the offline wrapper for this integration. The upstream archive remains unchanged.
+
+Run all commands at the project root. The build wrappers copy both source trees recursively, preserving paths under the temporary app package. The Linux host patch targets app/src/app/main.blood there. The Windows script uses a fresh staging directory on every invocation so obsolete filenames cannot become duplicate declarations.

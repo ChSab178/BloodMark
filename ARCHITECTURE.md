@@ -2,6 +2,10 @@
 
 One `ui.app.Runner` owns a native window. Its shell declares initial dimensions, minimum size, close policy and theme. Input goes through the native window and the shared `Msg` dispatcher. The UI reads an immutable application snapshot during draw. This is one source tree for all native hosts.
 
+## Source layout
+
+The [project map](README.md#project-map) groups files by responsibility inside one package. All modules keep the existing bloodmark namespace. The entry point lives in src/app/main.blood. The build wrappers stage src/ and tests/ recursively alongside the manifest. Blood recognizes the native test filenames and excludes them from release builds. The benchmark wrapper adds its entry point only to a temporary build tree.
+
 ## Ownership
 
 `App.doc.body` is the active `ui.doc.Document`. Edits pass through its revision-checked replace, undo and redo operations. UTF-8 byte offsets refer to the current revision. Selection is snapped to grapheme boundaries. The line index, word count and preview are derived values. Inactive documents retain their own history and selection in `App.others`. The filename opens a picker for these buffers. Disk baselines are independent of undo history.
@@ -26,4 +30,4 @@ Autosave triggers are mutually exclusive and persisted in autosave.json. Named f
 
 `Registry` holds parsed data and a resolved Theme. Startup, install, explicit reload and focus regain scan bounded sets of regular files. The dispatcher owns preview and commit transitions. Only committed IDs go to appearance.json. Theme failure keeps the last usable in-memory registry. A window-level binding cannot cross a modal barrier, so modal shortcuts live inside the panel.
 
-Platform differences in clipboard, pickers, reveal and system preference lookup live in platform.blood. The runner owns font registration, handles, scale and window lifetime. The Mac bundle uses Resources, other hosts use sibling assets. File operations use the Blood host implementation. Some controls have English fallback labels in assets/locales. Command IDs remain English.
+Platform differences in clipboard, pickers, reveal and system preference lookup live in src/platform/platform.blood. The runner owns font registration, handles, scale and window lifetime. The Mac bundle uses Resources, other hosts use sibling assets. File operations use the Blood host implementation. Some controls have English fallback labels in assets/locales. Command IDs remain English.

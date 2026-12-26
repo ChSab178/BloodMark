@@ -76,8 +76,8 @@
  uint64_t blood_linux_toggle_fullscreen(uint64_t host) {
      BORROW_SHELL(s, host);
      return s ? toggle_fullscreen(s) : 0;
---- a/app/main.blood
-+++ b/app/main.blood
+--- a/app/src/app/main.blood
++++ b/app/src/app/main.blood
 @@ -108,6 +108,12 @@
          })
          if r.has_open_error(1) { return 2 }
