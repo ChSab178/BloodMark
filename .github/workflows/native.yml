@@ -2,6 +2,10 @@ name: Native
 on:
   workflow_dispatch:
     inputs:
+      windows:
+        description: Test Windows only
+        type: boolean
+        default: false
       desktop:
         description: Retry only Windows and macOS
         type: boolean
@@ -27,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.desktop && '["macos-15","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
+        runner: ${{ fromJSON(inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-15","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -87,7 +91,8 @@ jobs:
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
           clang --version
           lld-link --version
-          ./scripts/package.ps1 2>&1 | Tee-Object build/tests.log
+          $log = Join-Path $PWD "build/tests.log"
+          ./scripts/package.ps1 2>&1 | Tee-Object $log
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
