@@ -72,10 +72,17 @@ pub fn editor_row(mut v: ui.View<Msg>, d: Document, p: Settings, t: Theme, row: 
             let st = v.style(ui.Style {
                 font: ui.Font.sized(size, face)
                 color: .Some(token_color(t, colors[i]))
-                bg: if selected { .Some(t.selection) } else { .None }
             })
-            v.text("part$i", text[i..j], st)
+            // Text leaves paint glyphs only. Give each selected run a painted box.
+            if selected {
+                v.row("selected$i", ui.Box { w: .Hug, h: fixed(size * 1.6), align: .Center, style: surface(mut v,t.selection) }) { mut v =>
+                    v.text("text",text[i..j],st)
+                }
+            } else { v.text("part$i", text[i..j], st) }
             i = j
+        }
+        if end == b && d.lo() <= b && b < d.hi() {
+            v.rect("newline",ui.Box { w: fixed(size * 0.6), h: fixed(size * 1.6), style: surface(mut v,t.selection) })
         }
     }
 }
@@ -92,7 +99,8 @@ pub fn source(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
         if s.panel != "" { return .Pass }
         match e.kind {
             .Key { key, .. } => {
-                if e.mods.cmd || e.mods.ctrl || key is .Escape || key is .F { .. } { .Pass }
+                if (e.mods.cmd || e.mods.ctrl) && jump_key(key) { .Send(.Input(move e)) }
+                else if e.mods.cmd || e.mods.ctrl || key is .Escape || key is .F { .. } { .Pass }
                 else { .Send(.Input(move e)) }
             }
             .Down { button: .Right, .. } => .Send(.Do("Commands"))

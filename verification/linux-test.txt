@@ -3,6 +3,6 @@ vendor/shaders.metallib: OK
 query-v2 test scope=workspace
 bloodmark.large document (depth 0, Direct) native
   pass cases=1
-app/tests.blood:146: Load 47600611 ns, edit 10487984 ns
+app/tests.blood:146: Load 50073573 ns, edit 10751784 ns
 
-ok listed=0 picked=30 executed=30 passed=30 failed=0 skipped=0 refused=0
+ok listed=0 picked=32 executed=32 passed=32 failed=0 skipped=0 refused=0

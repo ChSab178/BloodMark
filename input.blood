@@ -9,7 +9,27 @@ pub fn advance(text: str, at: u64, right: bool) -> u64 {
     ui.doc.boundary(text, at - 1, .Before)
 }
 
+pub fn jump_key(key: ui.KeyIn) -> bool {
+    key is .Home || key is .End || key is .Left || key is .Right || key is .Backspace || key is .Delete
+}
+
+pub fn jump(mut d: Document, key: ui.KeyIn, extend: bool) {
+    if key is .Home { d.select(0,extend); return }
+    if key is .End { d.select(d.body.len(),extend); return }
+    let erase = key is .Backspace || key is .Delete
+    if !erase || d.lo() == d.hi() {
+        let right = key is .Right || key is .Delete
+        let target = ui.edit_step(d.body.text(),0,d.body.len(),d.caret,right,.Word)
+        d.select(target,erase || extend)
+    }
+    if erase && d.lo() != d.hi() { d.insert("") }
+}
+
 pub fn navigate(mut d: Document, key: ui.KeyIn, shift: bool, prefs: Settings) {
+    if !shift && d.lo() != d.hi() {
+        if key is .Left { d.select(d.lo()); return }
+        if key is .Right { d.select(d.hi()); return }
+    }
     let line = d.line_at(d.caret)
     let start = d.starts[line]
     let col = d.caret - start
@@ -77,7 +97,10 @@ pub fn input(mut app: App, move e: ui.InputEvent) {
             }
             app.doc.insert(text)
         }
-        .Key { key, .. } => navigate(mut app.doc, key, e.mods.shift, opts)
+        .Key { key, .. } => {
+            if (e.mods.ctrl || e.mods.cmd) && jump_key(key) { jump(mut app.doc,key,e.mods.shift) }
+            else { navigate(mut app.doc, key, e.mods.shift, opts) }
+        }
         .Down { clicks, .. } => {
             app.dragging = true
             point(mut app.doc, e.x, e.y, opts, e.rect.w, e.mods.shift)

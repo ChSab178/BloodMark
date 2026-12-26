@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
     "$root/build/dist/Bloodmark-x86_64.AppImage" --appimage-extract >/dev/null
     mkdir rpm
     cd rpm
-    rpm2cpio "$root/build/dist/bloodmark-0.1.0-2.x86_64.rpm" | cpio -idm
+    rpm2cpio "$root/build/dist/bloodmark-0.1.0-3.x86_64.rpm" | cpio -idm
 )
 for spec in bloodmark/bloodmark deb/usr/bin/bloodmark rpm/usr/bin/bloodmark squashfs-root/AppRun; do
     echo "Launching $spec"

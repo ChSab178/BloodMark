@@ -48,6 +48,6 @@ fi
 if command -v rpmbuild >/dev/null; then
     rpmbuild -bb --define "_tmppath $temp" --define "_topdir $temp/rpm" --define "stage $temp/root" --define "__os_install_post %{nil}" --define "__check_files %{nil}" --define "_build_id_links none" packaging/bloodmark.spec
     cp "$temp"/rpm/RPMS/x86_64/*.rpm "$out"
-    rpm -qpl "$out/bloodmark-0.1.0-2.x86_64.rpm" | grep '/usr/lib/bloodmark/bloodmark'
+    rpm -qpl "$out/bloodmark-0.1.0-3.x86_64.rpm" | grep '/usr/lib/bloodmark/bloodmark'
 fi
 (cd "$out" && sha256sum Bloodmark* bloodmark* >SHA256SUMS && sha256sum -c SHA256SUMS)

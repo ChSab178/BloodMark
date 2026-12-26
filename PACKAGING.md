@@ -54,19 +54,19 @@ python3 verification/tools/check_artifacts.py build/latest-ci
 
 The archive check reads the executable headers, validates asset and license paths, checks ZIP integrity and checks the test logs. The macOS workflow also runs codesign verification and hdiutil verify. The Windows installer has a 32-bit Inno Setup bootstrapper and contains the x86-64 application. No local Windows or Mac installation was attempted. The [hosted Ubuntu x64 artifact](verification/screenshots/ubuntu-on-fedora.png) also launched on the Fedora virtual desktop. The bundled wgpu library is 7,675,432 bytes.
 
-The [archive inspection](verification/hosted-checks.txt) and [checksums](verification/ARTIFACTS.sha256) refer to hosted builds at 5a7d3af and refreshed local Linux packages with the Wayland controls. Sizes are in bytes.
+The [archive inspection](verification/hosted-checks.txt) and [checksums](verification/ARTIFACTS.sha256) refer to hosted builds at 5a7d3af and refreshed local Linux packages with the Wayland controls and selection fixes. Sizes are in bytes.
 
 | Filename | Bytes |
 |---|---:|
-| Bloodmark-0.1.0-linux-x86_64.tar.gz | 5,420,092 |
+| Bloodmark-0.1.0-linux-x86_64.tar.gz | 5,420,930 |
 | Bloodmark-arm64.dmg | 3,140,799 |
 | Bloodmark-macOS-arm64.zip | 2,616,140 |
 | Bloodmark-setup-x64.exe | 4,177,148 |
 | Bloodmark-ubuntu-arm64.tar.gz | 5,737,313 |
 | Bloodmark-ubuntu-x86_64.tar.gz | 5,778,019 |
 | Bloodmark-windows-x86_64.zip | 2,451,432 |
-| Bloodmark-x86_64.AppImage | 5,917,176 |
-| bloodmark-0.1.0-2.x86_64.rpm | 5,398,339 |
-| bloodmark_0.1.0-1_amd64.deb | 3,939,072 |
+| Bloodmark-x86_64.AppImage | 5,921,272 |
+| bloodmark-0.1.0-3.x86_64.rpm | 5,399,874 |
+| bloodmark_0.1.0-1_amd64.deb | 3,940,168 |
 
 The development RPM was rebuilt with identical payload files and a Wayland client library requirement. Fedora 45 DNF resolved the local transaction with all repositories disabled and --assumeno. Installation was not performed. If DNF warns of a pending offline update, finish that update before installing.

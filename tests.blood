@@ -460,3 +460,51 @@ test "client window controls dispatch and preserve unsaved edits" {
         }
     }
 }
+
+test "word selection, document boundaries and deletion preserve Unicode" {
+    let d = document("", "one\nاردو")
+    jump(mut d,.End,false)
+    jump(mut d,.Left,true)
+    assert d.selected() == "اردو"
+    jump(mut d,.Backspace,false)
+    assert d.body.text() == "one\n"
+    d.edit(.Undo)
+    jump(mut d,.Home,false)
+    jump(mut d,.Right,true)
+    assert d.selected() == "one"
+    navigate(mut d,.Left,false,Settings {})
+    assert d.caret == 0 && d.anchor == 0
+    jump(mut d,.Delete,false)
+    assert d.body.text() == "\nاردو"
+    d.edit(.Undo)
+    jump(mut d,.Home,false)
+    jump(mut d,.End,true)
+    assert d.selected() == "one\nاردو"
+}
+
+test "Ctrl A selects all and paints the selection in the focused editor" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App { doc: document("","abc\nxyz") }
+            let scene = ui.Scene.open<Msg>(4096,1122.0,701.0)
+            let sh = ui.FakeShell {}
+            let events: Vec<ui.Input> = [
+                .Down { x: 330.0, y: 141.0 }, .Up { x: 330.0, y: 141.0 },
+                .Key { key: .Char { ch: 'a' }, mods: ui.Mods { cmd: true } }
+            ]
+            for e in events {
+                let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                scene.input_with(mut s, e, { app, mut v => draw(1, app, mut v) }, { mut app, move msg, move c =>
+                    update(mut app, move msg, mut c)
+                    move c
+                })
+            }
+            assert s.doc.selected() == "abc\nxyz"
+            let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+            let editor = ui.key("app").child("layout").child("main").child("panes").child("Markdown").child("editor")
+            for line in ["line0","line4"] {
+                assert scene.rect_of(editor.child(line).child("selected0")) is .Some(r) && r.w > 0.0
+            }
+        }
+    }
+}

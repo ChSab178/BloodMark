@@ -31,3 +31,5 @@ The filename opens inactive documents. Hover over a file and select its three-do
 ## Runtime customization
 
 Open Settings → Appearance for [theme installation, overrides and preferences](THEMES.md). Ctrl+Shift+P also exposes Preferences: Color Theme. The native renderer supports optional theme font sizes, three application scale steps and eleven built-ins. See [verification matrix](TESTING.md) for tested scope.
+
+In the source editor, use Ctrl+Home or Ctrl+End to move to document boundaries, Ctrl+Left or Ctrl+Right to move by word and Ctrl+Backspace or Ctrl+Delete to remove words. Hold Shift with navigation to extend the selection. Ctrl+A selects the entire source.
