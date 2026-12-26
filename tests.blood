@@ -300,3 +300,26 @@ test "fences, long lines, empty files and malformed markdown" {
     let visible = rows(big, Settings {}, 300.0, 24)
     assert visible.len() == 24
 }
+
+test "incremental lines and words agree with full indexing" {
+    let d = document("", "# Test\n\n- [x] one\n\nEnglish اردو\n")
+    d.defer_preview = true
+    let seed: u64 = 789
+    for i in 0..350 {
+        seed = (seed * 48271) % 2147483647
+        d.select(seed % (d.body.len()+1))
+        if i % 7 == 0 { d.select((seed / 71) % (d.body.len()+1), true) }
+        let samples = ["日", "a", "é", "👩‍💻", "\n", "’", "ع", "", " **", "```", "а", "é"]
+        d.insert(samples[seed % samples.len()])
+        if i % 11 == 0 { d.edit(.Undo) }
+        if i % 22 == 0 { d.edit(.Redo) }
+        let check = document("", d.body.to_str())
+        assert d.words == check.words
+        assert d.starts.len() == check.starts.len()
+        for n in 0..d.starts.len() { assert d.starts[n] == check.starts[n] }
+        if i % 5 == 0 {
+            d.redraw_preview()
+            assert plain(d.blocks) == plain(check.blocks)
+        }
+    }
+}

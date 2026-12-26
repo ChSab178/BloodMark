@@ -16,6 +16,7 @@ pub enum Msg {
     Resize { side: bool, x: f32, width: f32 }
     Autosave(u64)
     Recover(u64)
+    Render(u64)
     Copy(str)
     Link(str)
 }

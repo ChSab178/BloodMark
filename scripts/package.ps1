@@ -8,7 +8,7 @@ function Invoke-BloodBuildCommand {
     if ($LASTEXITCODE -ne 0) { throw "Blood command failed with exit code $LASTEXITCODE" }
 }
 $tar = "vendor/blood-0.0.23-src.tar.gz"
-if ((Get-FileHash $tar).Hash -ne ((Get-Content vendor/SHA256SUMS) -split ' ')[0]) { throw 'Bad archive checksum' }
+if ((Get-FileHash $tar).Hash -ne ((Get-Content vendor/SHA256SUMS -TotalCount 1) -split ' ')[0]) { throw 'Bad archive checksum' }
 tar -C $src -xzf $tar
 if ($LASTEXITCODE) { throw 'Extraction failed' }
 Copy-Item *.blood "$src/app/"

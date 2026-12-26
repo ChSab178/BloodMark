@@ -2,6 +2,10 @@ name: Native
 on:
   workflow_dispatch:
     inputs:
+      desktop:
+        description: Retry only Windows and macOS
+        type: boolean
+        default: false
       full:
         description: Include experimental platforms and benchmarks
         type: boolean
@@ -23,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
+        runner: ${{ fromJSON(inputs.desktop && '["macos-15","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -50,7 +54,7 @@ jobs:
           test -f "$f" || curl -fsSL --retry 2 "https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-$file" -o "$f"
           if command -v sha256sum >/dev/null; then echo "$hash  $f" | sha256sum -c -; else echo "$hash  $f" | shasum -a 256 -c -; fi
           if [[ $file == *.zip ]]; then
-            unzip -q "$f" -d build/toolchain
+            7z x -y "$f" -obuild/toolchain >/dev/null
             cygpath -w "$(dirname "$(find "$PWD/build/toolchain" -iname blood.exe | head -1)")" >> "$GITHUB_PATH"
           else
             tar -C build/toolchain -xzf "$f"

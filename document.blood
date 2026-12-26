@@ -11,6 +11,8 @@ pub struct Document {
     top: u64 = 0
     starts: Vec<u64> = []
     blocks: Vec<Block> = []
+    defer_preview: bool = false
+    stale: bool = false
     words: u64 = 0
     status: str = ""
 }
@@ -49,8 +51,20 @@ pub fn Document.index(mut d: Document) {
         if text.byte(i) == 10 { d.starts.push(i + 1) }
     }
     d.words = count_words(text)
-    d.blocks = render(text)
+    d.invalidate()
     d.top = std.num.min(d.top, d.starts.len() - 1)
+}
+
+pub fn Document.redraw_preview(mut d: Document) {
+    if !d.stale { return }
+    let blocks = render(d.body.to_str())
+    d.blocks = move blocks
+    d.stale = false
+}
+
+priv fn Document.invalidate(mut d: Document) {
+    d.stale = true
+    if !d.defer_preview { d.redraw_preview() }
 }
 
 pub fn Document.dirty(d: Document) -> bool { d.body.text() != d.disk }
@@ -98,7 +112,29 @@ pub fn Document.edit(mut d: Document, move edit: ui.doc.Edit) {
 
 pub fn Document.insert(mut d: Document, text: str) {
     let selection = ui.doc.Selection { anchor: d.anchor, caret: d.caret }
-    d.edit(.Replace { selection, text: text.clone() })
+    // Count complete affected lines, so punctuation and adjoining words are included.
+    let line = d.line_at(d.lo())
+    let start = d.starts[line]
+    let end = d.end_at(line)
+    if d.hi() > end || text.contains("\n") {
+        d.edit(.Replace { selection, text: text.clone() })
+        return
+    }
+    let old = count_words(d.body.text()[start..end])
+    let rev = d.body.rev()
+    if d.body.apply(rev, .Replace { selection, text: text.clone() }) is .Some(delta) {
+        d.select(delta.at + delta.inserted_len)
+        d.status = ""
+        if delta.at < start || delta.at + delta.deleted_len > end { d.index(); return }
+        if delta.deleted_len != delta.inserted_len {
+            for i in line + 1..d.starts.len() {
+                d.starts[i] = d.starts[i] - delta.deleted_len + delta.inserted_len
+            }
+        }
+        let stop = end - delta.deleted_len + delta.inserted_len
+        d.words = d.words - old + count_words(d.body.text()[start..stop])
+        d.invalidate()
+    }
 }
 
 pub fn Document.wrap(mut d: Document, left: str, right: str) {
@@ -110,7 +146,7 @@ pub fn Document.wrap(mut d: Document, left: str, right: str) {
 }
 
 pub fn Document.toggle(mut d: Document, pos: u64) {
-    if pos == 0 || pos + 1 >= d.body.len() { return }
+    if d.stale || pos == 0 || pos >= d.body.len() || pos + 1 >= d.body.len() || !d.body.text().is_char_boundary(pos - 1) || !d.body.text().is_char_boundary(pos + 2) { return }
     let mark = d.body.text()[pos - 1..pos + 2]
     if mark != "[ ]" && mark != "[x]" && mark != "[X]" { return }
     let a = d.anchor

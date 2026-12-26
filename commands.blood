@@ -105,6 +105,7 @@ pub fn do_path(mut s: App) needs { std.sys.Fs } {
 }
 
 pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, ui.desktop.Host, ui.WindowHost, std.sys.Process } {
+    if action == "Copy text" || action == "Export text" || action == "Preview" || action == "Split" { s.doc.redraw_preview() }
     let path = s.doc.path.clone()
     if action == "Escape" || action == "Cancel" {
         if s.panel != "" { panel(mut s, "") } else { s.focus = false }
@@ -256,10 +257,15 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
 }
 
 pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, ui.desktop.Host, ui.WindowHost, std.sys.Process } {
+    s.doc.defer_preview = s.doc.body.len() >= 65536
     let old_panel = s.panel.clone()
     let rev = s.doc.body.rev()
     let generation = s.generation
     match move msg {
+        .Render(id) => {
+            if id == generation && s.prefs.mode != "Source" { s.doc.redraw_preview() }
+            return
+        }
         .Recover(id) => { if id == generation { persist(mut s) }; return }
         .Autosave(id) => {
             if id == generation && s.doc.dirty() && s.prefs.autosave > 0 && s.doc.path != "" {
@@ -304,6 +310,7 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
             else { s.prefs.split = std.num.max(20.0, std.num.min(x / width * 100.0, 80.0)).to_u64() }
         }
     }
+    if generation != s.generation && s.prefs.mode != "Source" { s.doc.redraw_preview() }
     if old_panel != s.panel || generation != s.generation {
         if s.panel != "" {
             cmds.focus(ui.key("app").child("veil").child("panel").child("query"))
@@ -313,6 +320,7 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
     }
     if generation == s.generation && rev != s.doc.body.rev() {
         s.generation += 1
+        if s.doc.stale && s.prefs.mode != "Source" { cmds.after(std.time.millis(55), .Render(s.generation)) }
         cmds.after(std.time.millis(250), .Recover(s.generation))
         if s.prefs.autosave > 0 { cmds.after(std.time.millis(s.prefs.autosave.to_i64()), .Autosave(s.generation)) }
     } else if generation != s.generation || old_panel == "Settings" { persist(mut s) }

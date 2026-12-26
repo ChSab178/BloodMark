@@ -52,6 +52,16 @@ pub fn benchmark() needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.
         a = std.perf.heap_allocs()
         d.edit(.Redo)
         record("redo", t, a)?
+        d.defer_preview = true
+        d.select(0)
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        d.insert("A")
+        record("source_first", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        d.redraw_preview()
+        record("flush_preview", t, a)?
         if i >= 5 { continue }
         t = std.perf.now_ns()
         a = std.perf.heap_allocs()
