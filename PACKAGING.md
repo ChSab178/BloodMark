@@ -66,5 +66,7 @@ The [archive inspection](verification/hosted-checks.txt) and [checksums](verific
 | Bloodmark-ubuntu-x86_64.tar.gz | 5,778,019 |
 | Bloodmark-windows-x86_64.zip | 2,451,432 |
 | Bloodmark-x86_64.AppImage | 5,913,080 |
-| bloodmark-0.1.0-1.x86_64.rpm | 5,392,172 |
+| bloodmark-0.1.0-1.x86_64.rpm | 5,392,187 |
 | bloodmark_0.1.0-1_amd64.deb | 3,934,428 |
+
+The development RPM was rebuilt with identical payload files and a Wayland client library requirement. Fedora 45 DNF resolved the local transaction with all repositories disabled and --assumeno. Installation was not performed. If DNF warns of a pending offline update, finish that update before installing.

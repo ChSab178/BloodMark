@@ -6,7 +6,7 @@ License: LicenseRef-Bloodmark-Development AND MIT AND OFL-1.1
 ExclusiveArch: x86_64
 Requires: vulkan-loader
 AutoReqProv: no
-Requires: glibc >= 2.38, libxcb, wayland-libs, libxkbcommon, harfbuzz, fontconfig, freetype, libgcc
+Requires: glibc >= 2.38, libxcb, libwayland-client.so.0()(64bit), libxkbcommon, harfbuzz, fontconfig, freetype, libgcc
 
 %description
 Bloodmark native development build for local testing.
