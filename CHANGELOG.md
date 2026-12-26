@@ -2,6 +2,9 @@
 
 ## 0.1.0 development
 
+- Fixed full-window zoom, including below 100%, and separated text sizing from interface scale.
+- Replaced the Settings command list with General, Appearance, Editing and Saving pages.
+
 - Added shared native Blood editor, file tree, modes, theme tokens and local fonts.
 - Added GFM preview, editable task markers, selection-aware search and document history.
 - Added filesystem adapters, draft recovery, explicit conflict checks and export paths.

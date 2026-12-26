@@ -20,7 +20,7 @@ The physical test host has an i5-8265U and 7.4 GiB usable memory. This is the ol
 
 Linux uses wgpu-native v29.0.1.1 and Vulkan, XCB or Wayland, HarfBuzz, FreeType and Fontconfig. A working Vulkan implementation is needed. Mesa lavapipe passed virtual smoke tests. The application does not implement automatic CPU fallback. D3D12, DirectWrite and Win32 are upstream Windows components. Metal, CoreText and AppKit are upstream Apple components. Physical GPU compatibility, battery life, multi-monitor migration and high refresh remain open. No tier-wide certification. Tiers 1 and 4 in particular need dedicated hardware.
 
-Linux Xft.dpi runs cover 100, 125, 150, 175, 200 and 250 percent. Application zoom is separate. The runner exposes 100, 125 and 150 percent interface options. Window, file chooser, shell integration, clipboard, fonts and system preferences vary with the host. Native controls and full assistive technology behavior need human review.
+Linux Xft.dpi runs cover 100, 125, 150, 175, 200 and 250 percent. Application zoom is separate. Settings → General exposes 75% through 150% in steps of five percentage points. The native host applies this independently of display DPI. Window, file chooser, shell integration, clipboard, fonts and system preferences vary with the host. Native controls and full assistive technology behavior need human review.
 
 
 ## Apple verification

@@ -1,11 +1,11 @@
-ubuntu-24.04 ok listed=0 picked=32 executed=32 passed=32 failed=0 skipped=0 refused=0
-bloodmark 3000104 bytes
+ubuntu-24.04 ok listed=0 picked=33 executed=33 passed=33 failed=0 skipped=0 refused=0
+bloodmark 3024680 bytes
 lib/libwgpu_native.so 9330952 bytes
-ubuntu-24.04-arm ok listed=0 picked=32 executed=32 passed=32 failed=0 skipped=0 refused=0
-bloodmark 2758208 bytes
+ubuntu-24.04-arm ok listed=0 picked=33 executed=33 passed=33 failed=0 skipped=0 refused=0
+bloodmark 2823744 bytes
 lib/libwgpu_native.so 9498288 bytes
-windows-2025 ok listed=0 picked=32 executed=32 passed=32 failed=0 skipped=0 refused=0
-bloodmark.exe 2803200 bytes
-macos-26 ok listed=0 picked=32 executed=32 passed=32 failed=0 skipped=0 refused=0
-Mach-O 2823456 bytes
+windows-2025 ok listed=0 picked=33 executed=33 passed=33 failed=0 skipped=0 refused=0
+bloodmark.exe 2819072 bytes
+macos-26 ok listed=0 picked=33 executed=33 passed=33 failed=0 skipped=0 refused=0
+Mach-O 2839872 bytes
 Four native artifacts checked

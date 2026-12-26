@@ -1,6 +1,6 @@
 # Appearance
 
-Use Settings → Appearance → Themes, or search for Preferences: Color Theme in the command palette. Type a fuzzy query, use arrows to preview, Enter to apply and Escape to return to the committed palette. Mouse selection commits directly. With Follow system on, the next focus transition can restore the system preference. Select a theme, then choose Use for light or Use for dark to change the sidebar switch.
+Use Settings → Appearance → Color theme → Choose, or search for Preferences: Color Theme in the command palette. Type a fuzzy query, use arrows to preview, Enter to apply and Escape to return to the committed palette. Mouse selection commits directly. With Follow system on, the next focus transition can restore the system preference. Select a theme, then choose Use for light or Use for dark to change the sidebar switch.
 
 Built-ins are Bloodmark Dark, Bloodmark Light, Midnight, Graphite, Carbon, Paper, Sepia, Forest, Ocean, High Contrast Dark and High Contrast Light. The last two have increased divider and syntax contrast. Neither has undergone a full accessibility audit.
 

@@ -1,26 +1,26 @@
 Bloodmark-0.1.0-linux-x86_64.tar.gz: OK
 Bloodmark-x86_64.AppImage: OK
-bloodmark-0.1.0-3.x86_64.rpm: OK
-bloodmark_0.1.0-3_amd64.deb: OK
-25137 blocks
+bloodmark-0.1.0-4.x86_64.rpm: OK
+bloodmark_0.1.0-4_amd64.deb: OK
+25193 blocks
 Verified identical executable in all four Linux x86-64 packages
 Launching bloodmark/bloodmark
-Window visible after 181 ms
+Window visible after 169 ms
   RSS     TIME     ELAPSED
-169728 00:00:00      00:01
+170500 00:00:00      00:01
 Wayland shortcut checks passed
 Launching deb/usr/bin/bloodmark
-Window visible after 168 ms
+Window visible after 169 ms
   RSS     TIME     ELAPSED
-170356 00:00:00      00:01
+169972 00:00:00      00:01
 Wayland shortcut checks passed
 Launching rpm/usr/bin/bloodmark
 Window visible after 169 ms
   RSS     TIME     ELAPSED
-169180 00:00:00      00:01
+168932 00:00:00      00:01
 Wayland shortcut checks passed
 Launching squashfs-root/AppRun
-Window visible after 186 ms
+Window visible after 169 ms
   RSS     TIME     ELAPSED
-170348 00:00:00      00:01
+170612 00:00:00      00:01
 Wayland shortcut checks passed

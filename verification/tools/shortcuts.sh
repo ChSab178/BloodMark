@@ -54,4 +54,16 @@ expect
 key ctrl+v
 cp "fixtures/Essays/The quiet hours.md" "$tmp/expected"
 expect
+check_zoom() {
+    key "$1"
+    grep -Fq "\"scale\":$2" "$HOME/.bloodmark/appearance.json"
+}
+check_zoom ctrl+equal 105
+check_zoom ctrl+shift+equal 110
+check_zoom ctrl+0 100
+check_zoom ctrl+minus 95
+key ctrl+comma
+check_zoom ctrl+0 100
+key Escape
+expect
 echo "Wayland shortcut checks passed"
