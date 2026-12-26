@@ -47,5 +47,6 @@ if [ "${GITHUB_ACTIONS:-}" = true ]; then
         result=0
         wait "$app" || result=$?
         echo "macOS launch exited $result"
+        exit 1
     fi
 fi

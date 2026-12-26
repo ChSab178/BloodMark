@@ -124,8 +124,8 @@ if [[ ${1:-} != suite ]]; then
     exit
 fi
 # Exercise real menu, layout and input events. No screenshots are synthesized.
-xdotool mousemove --window "$id" 111 378 click 3
-sleep .3
+key shift+F10
+shot document-actions
 key Return
 click 592 498
 key End

@@ -20,6 +20,7 @@ pub fn shortcuts(mut v: ui.View<Msg>, s: App) {
     for (ch, action) in shifted {
         v.key(.Char { ch }, ui.Mods { cmd: true, shift: true }, .Do(action.clone()))
     }
+    if s.doc.path != "" { v.key(.F { n: 10 }, ui.Mods { shift: true }, .Context(s.doc.path.clone())) }
     v.key(.F { n: 11 }, ui.Mods {}, .Do("Fullscreen"))
 }
 

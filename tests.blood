@@ -404,3 +404,23 @@ test "restoring and switching away does not publish an unreviewed crash draft" {
         assert recovered.others[0].dirty()
     }
 }
+
+test "document menu opens from the keyboard and preserves the active edit" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App { doc: document("note.md","A") }
+            s.doc.insert("B")
+            let scene = ui.Scene.open<Msg>(4096,1122.0,701.0)
+            let sh = ui.FakeShell {}
+            let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1,app,mut v) })
+            scene.input_with(mut s, .Key { key: .F { n: 10 }, mods: ui.Mods { shift:true } }, { app, mut v => draw(1,app,mut v) }, { mut app, move msg, move c =>
+                update(mut app,move msg,mut c)
+                move c
+            })
+            assert s.panel == "Document actions"
+            assert choices(s)[0] == "Favorite"
+            assert s.doc.body.text() == "BA"
+            assert s.doc.dirty()
+        }
+    }
+}

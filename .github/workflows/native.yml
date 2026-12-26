@@ -30,7 +30,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-${{ github.ref }}-${{ github.event_name }}-${{ inputs.windows }}-${{ inputs.desktop }}-${{ inputs.stress }}
+  group: native-${{ github.ref }}-${{ github.event_name }}-${{ inputs.windows }}-${{ inputs.desktop }}-${{ inputs.apple }}-${{ inputs.stress }}
   cancel-in-progress: true
 jobs:
   native:
@@ -121,9 +121,9 @@ jobs:
           try {
             Start-Sleep 5
             $p.Refresh()
-            if ($p.HasExited) { "Windows startup exited $($p.ExitCode)" | Tee-Object -Append $log }
+            if ($p.HasExited) { "Windows startup exited $($p.ExitCode)" | Tee-Object -Append $log; throw "Windows startup failed" }
             elseif ($p.MainWindowHandle -ne 0) { "Windows top-level window detected" | Tee-Object -Append $log }
-            else { "No observable desktop window" | Tee-Object -Append $log }
+            else { "No observable desktop window" | Tee-Object -Append $log; throw "Window detection failed" }
           } finally {
             if (!$p.HasExited) { Stop-Process -Id $p.Id }
           }

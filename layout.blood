@@ -54,13 +54,18 @@ pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
             for i in s.tree_start..std.num.min(s.tree_start + 200, s.files.len()) {
                 let e = s.files[i]
                 let bg = if e.path == s.doc.path { t.picked } else { t.side }
-                let left = (if e.folder { 2.0 } else { 24.0 }) + 16.0 * e.depth.to_f32()
-                v.row("file$i", ui.Box { h: fixed(34.0), align: .Center, gap: 7.0, pad: ui.Insets { left, right: 4.0 }, style: clickable(mut v, t, bg) }) { mut v =>
+                let left = (if e.folder { 2.0 } else { 20.0 }) + 14.0 * e.depth.to_f32()
+                v.row("file$i", ui.Box { h: fixed(34.0), align: .Center, gap: 5.0, pad: ui.Insets { left, right: 3.0 }, style: clickable(mut v, t, bg) }) { mut v =>
                     if e.folder { icon(mut v, "twist", if includes_path(s.prefs.expanded,e.path) { "down" } else { "Forward" }, t.sidebar_fg) }
                     icon(mut v, "type", if e.folder { "folder" } else { "file" }, if e.folder { t.folder } else { t.file })
                     let st = v.style(ui.Style { color: .Some(t.sidebar_fg), font: ui.Font.sized(14.0, ui.FACE_REGULAR) })
                     v.text_box("name", name(e.path), .Fill, fixed(20.0), st)
-                    if s.prefs.favorites.contains(e.path) { icon(mut v, "fav", "bookmark", t.accent) }
+                    // Some native hosts only deliver the primary pointer button.
+                    if !e.folder && v.hover_within(v.scope_id()) {
+                        icon(mut v, "actions", "Commands", t.sidebar_fg)
+                        v.on_click(.Context(e.path.clone()))
+                        v.describe(0, "Document actions")
+                    } else if includes_path(s.prefs.favorites,e.path) { icon(mut v, "fav", "bookmark", t.accent) }
                 }
                 if e.folder { v.on_click(.Dir(e.path.clone())) } else {
                     v.on_click(.Open(e.path.clone()))
