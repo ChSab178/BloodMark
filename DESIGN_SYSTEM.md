@@ -8,4 +8,6 @@ The sidebar ends around x=252, the pane divider around x=681, the toolbar near y
 
 System sans text serves navigation. Local Liberation Mono and Serif files are registered for the editor and preview, with system fallback. Default source and reading sizes are 15 and 19 points. Keep the page unadorned. Do not add covers, gradients, illustrations, badges or duplicate theme panels.
 
-These dimensions are design targets. Headless geometry tests verify a subset. The rendered appearance still requires screenshot comparison.
+The [dark](verification/screenshots/dark-split.png) and [light](verification/screenshots/light-split.png) captures were checked against the original. The center rule falls near x=689 instead of x=681. The header, brand, gutter and footer follow the source proportions. The second pass enlarged the title, adjusted checkbox spacing and drew an explicit nib cutout. Liberation metrics, icon outlines, system shortcuts, alphabetical tree order, trailing newline and computed counts differ from the illustration. No artwork is added to the document.
+
+Keep color resolution in theme.blood. Use [v1 tokens](bloodmark-theme.schema.json) and the runtime palettes under assets/themes. Font suggestions require consent. Test split, source, preview, narrow layouts and keyboard focus in both reference themes before changing dimensions.

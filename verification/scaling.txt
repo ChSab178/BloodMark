@@ -1,0 +1,18 @@
+Window visible after 168 ms
+  RSS     TIME     ELAPSED
+170064 00:00:00      00:01
+Window visible after 169 ms
+  RSS     TIME     ELAPSED
+172008 00:00:00      00:01
+Window visible after 224 ms
+  RSS     TIME     ELAPSED
+174288 00:00:01      00:01
+Window visible after 168 ms
+  RSS     TIME     ELAPSED
+176944 00:00:01      00:01
+Window visible after 169 ms
+  RSS     TIME     ELAPSED
+179892 00:00:01      00:01
+Window visible after 168 ms
+  RSS     TIME     ELAPSED
+187100 00:00:02      00:02

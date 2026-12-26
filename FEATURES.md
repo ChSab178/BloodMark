@@ -27,3 +27,7 @@ Use Ctrl on Linux and Windows, Command on macOS. Escape dismisses panels or exit
 | None | F11 fullscreen, arrow keys and Enter for panel choices |
 
 The filename opens inactive documents. Right-click a file to activate it and open its actions. Use Commands to favorite the active file. The Settings rows toggle or cycle their values. Autosave 0 means disabled.
+
+## Runtime customization
+
+Open Settings → Appearance for [theme installation, overrides and preferences](THEMES.md). Ctrl+Shift+P also exposes Preferences: Color Theme. The native renderer supports optional theme font sizes, three application scale steps and eleven built-ins. See [verification matrix](TESTING.md) for tested scope.

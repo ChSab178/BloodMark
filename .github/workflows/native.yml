@@ -2,6 +2,10 @@ name: Native
 on:
   workflow_dispatch:
     inputs:
+      stress:
+        description: Measure million-line and 50/100 MB stress cases on Ubuntu only
+        type: boolean
+        default: false
       apple:
         description: Build macOS and probe Intel cross-compilation
         type: boolean
@@ -26,7 +30,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-${{ github.ref }}-${{ github.event_name }}-${{ inputs.windows }}-${{ inputs.desktop }}
+  group: native-${{ github.ref }}-${{ github.event_name }}-${{ inputs.windows }}-${{ inputs.desktop }}-${{ inputs.stress }}
   cancel-in-progress: true
 jobs:
   native:
@@ -35,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.apple && '["macos-26"]' || inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-26","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","windows-2025"]' || '["ubuntu-24.04"]') }}
+        runner: ${{ fromJSON(inputs.stress && '["ubuntu-24.04"]' || inputs.apple && '["macos-26"]' || inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-26","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","windows-2025"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -73,8 +77,16 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y clang-19 lld-19 libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool imagemagick libdbus-1-dev time
           echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
-          scripts/renderer.sh
-      - if: runner.os == 'Linux'
+          if [[ "${{ inputs.stress }}" != true ]]; then scripts/renderer.sh; fi
+      - if: inputs.stress
+        name: Native model stress tests
+        shell: bash
+        run: |
+          blood --version
+          lscpu | grep -E '^Model name|^CPU\(s\)|^Architecture' > build/tests.log
+          grep MemTotal /proc/meminfo >> build/tests.log
+          benchmarks/run.sh ci --stress 2>&1 | tee -a build/tests.log
+      - if: runner.os == 'Linux' && inputs.stress != true
         shell: bash
         run: |
           blood --version

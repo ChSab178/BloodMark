@@ -1,0 +1,21 @@
+Bloodmark-0.1.0-linux-x86_64.tar.gz: OK
+Bloodmark-x86_64.AppImage: OK
+bloodmark-0.1.0-1.x86_64.rpm: OK
+bloodmark_0.1.0-1_amd64.deb: OK
+25097 blocks
+Launching bloodmark/bloodmark
+Window visible after 170 ms
+  RSS     TIME     ELAPSED
+169224 00:00:00      00:01
+Launching deb/usr/bin/bloodmark
+Window visible after 169 ms
+  RSS     TIME     ELAPSED
+169496 00:00:00      00:01
+Launching rpm/usr/bin/bloodmark
+Window visible after 170 ms
+  RSS     TIME     ELAPSED
+169512 00:00:00      00:01
+Launching squashfs-root/AppRun
+Window visible after 169 ms
+  RSS     TIME     ELAPSED
+169924 00:00:00      00:01

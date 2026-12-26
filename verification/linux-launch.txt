@@ -1,3 +1,11 @@
-Disposable test home and notes under /tmp/bloodmark-fixture.ICxV4GrW
-ui linux: built without the wgpu-native v29 renderer; rebuild with webgpu/webgpu.h and webgpu/wgpu.h on the include path. For a custom prefix use a BLOOD_CC wrapper (see pkg/ui/README.md).
-exit=2
+Window visible after 168 ms
+Rss:              176368 kB
+Pss:              145069 kB
+Private_Clean:     54464 kB
+Private_Dirty:     75760 kB
+Idle CPU ticks 0 over 10s, CLK_TCK 100
+VmHWM:	  203420 kB
+VmRSS:	  181272 kB
+Window visible after 169 ms
+  RSS     TIME     ELAPSED
+181520 00:00:00      00:01

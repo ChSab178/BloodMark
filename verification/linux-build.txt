@@ -1,3 +1,5 @@
 vendor/blood-0.0.23-src.tar.gz: OK
+vendor/shaders.metallib: OK
 ok: built bloodmark.main -> bloodmark
+	libwgpu_native.so => build/linux-x86_64/lib/libwgpu_native.so
 build/linux-x86_64/bloodmark

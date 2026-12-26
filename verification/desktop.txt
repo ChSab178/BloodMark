@@ -1,0 +1,11 @@
+Window visible after 168 ms
+Rss:              176368 kB
+Pss:              145069 kB
+Private_Clean:     54464 kB
+Private_Dirty:     75760 kB
+Idle CPU ticks 0 over 10s, CLK_TCK 100
+VmHWM:	  203420 kB
+VmRSS:	  181272 kB
+Window visible after 169 ms
+  RSS     TIME     ELAPSED
+181520 00:00:00      00:01

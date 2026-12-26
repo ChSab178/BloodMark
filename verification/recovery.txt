@@ -1,0 +1,5 @@
+Window visible after 181 ms
+Second instance refused
+Autosave wrote named file
+External changes protected
+Restarted after forced termination
