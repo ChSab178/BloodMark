@@ -1,0 +1,756 @@
+{
+ "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+ "compiler": "Blood 0.0.23 release",
+ "cases": [
+  {
+   "kind": "plain",
+   "size_bytes": 35000000,
+   "lines": 1000000,
+   "peak_kib": 1057780,
+   "ops": {
+    "load": {
+     "n": 1,
+     "median": 941.047822,
+     "maximum": 941.047822,
+     "p95": null,
+     "p99": null,
+     "allocations": 137,
+     "ms": [
+      941.047822
+     ]
+    },
+    "first": {
+     "n": 1,
+     "median": 452.597847,
+     "maximum": 452.597847,
+     "p95": null,
+     "p99": null,
+     "allocations": 113,
+     "ms": [
+      452.597847
+     ]
+    },
+    "middle": {
+     "n": 1,
+     "median": 446.13828,
+     "maximum": 446.13828,
+     "p95": null,
+     "p99": null,
+     "allocations": 113,
+     "ms": [
+      446.13828
+     ]
+    },
+    "last": {
+     "n": 1,
+     "median": 456.209156,
+     "maximum": 456.209156,
+     "p95": null,
+     "p99": null,
+     "allocations": 113,
+     "ms": [
+      456.209156
+     ]
+    },
+    "undo": {
+     "n": 1,
+     "median": 928.54914,
+     "maximum": 928.54914,
+     "p95": null,
+     "p99": null,
+     "allocations": 114,
+     "ms": [
+      928.54914
+     ]
+    },
+    "redo": {
+     "n": 1,
+     "median": 896.895714,
+     "maximum": 896.895714,
+     "p95": null,
+     "p99": null,
+     "allocations": 114,
+     "ms": [
+      896.895714
+     ]
+    },
+    "source_first": {
+     "n": 1,
+     "median": 16.774056,
+     "maximum": 16.774056,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      16.774056
+     ]
+    },
+    "flush_preview": {
+     "n": 1,
+     "median": 434.402231,
+     "maximum": 434.402231,
+     "p95": null,
+     "p99": null,
+     "allocations": 112,
+     "ms": [
+      434.402231
+     ]
+    },
+    "burst_20_deferred": {
+     "n": 1,
+     "median": 65.997861,
+     "maximum": 65.997861,
+     "p95": null,
+     "p99": null,
+     "allocations": 20,
+     "ms": [
+      65.997861
+     ]
+    },
+    "visible_rows_and_syntax": {
+     "n": 1,
+     "median": 0.089285,
+     "maximum": 0.089285,
+     "p95": null,
+     "p99": null,
+     "allocations": 77,
+     "ms": [
+      0.089285
+     ]
+    },
+    "words": {
+     "n": 1,
+     "median": 422.867576,
+     "maximum": 422.867576,
+     "p95": null,
+     "p99": null,
+     "allocations": 0,
+     "ms": [
+      422.867576
+     ]
+    },
+    "preview": {
+     "n": 1,
+     "median": 421.181481,
+     "maximum": 421.181481,
+     "p95": null,
+     "p99": null,
+     "allocations": 111,
+     "ms": [
+      421.181481
+     ]
+    },
+    "copy": {
+     "n": 1,
+     "median": 2.706807,
+     "maximum": 2.706807,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      2.706807
+     ]
+    },
+    "mutation_history": {
+     "n": 1,
+     "median": 2.530051,
+     "maximum": 2.530051,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      2.530051
+     ]
+    },
+    "search": {
+     "n": 1,
+     "median": 24.788248,
+     "maximum": 24.788248,
+     "p95": null,
+     "p99": null,
+     "allocations": 20,
+     "ms": [
+      24.788248
+     ]
+    },
+    "replace": {
+     "n": 1,
+     "median": 878.129737,
+     "maximum": 878.129737,
+     "p95": null,
+     "p99": null,
+     "allocations": 163,
+     "ms": [
+      878.129737
+     ]
+    },
+    "paste": {
+     "n": 1,
+     "median": 826.53391,
+     "maximum": 826.53391,
+     "p95": null,
+     "p99": null,
+     "allocations": 171,
+     "ms": [
+      826.53391
+     ]
+    },
+    "delete": {
+     "n": 1,
+     "median": 444.63276,
+     "maximum": 444.63276,
+     "p95": null,
+     "p99": null,
+     "allocations": 167,
+     "ms": [
+      444.63276
+     ]
+    },
+    "atomic_write": {
+     "n": 1,
+     "median": 171.63835,
+     "maximum": 171.63835,
+     "p95": null,
+     "p99": null,
+     "allocations": 13,
+     "ms": [
+      171.63835
+     ]
+    },
+    "read_utf8": {
+     "n": 1,
+     "median": 6.854224,
+     "maximum": 6.854224,
+     "p95": null,
+     "p99": null,
+     "allocations": 4,
+     "ms": [
+      6.854224
+     ]
+    },
+    "workspace_one_file": {
+     "n": 1,
+     "median": 0.077127,
+     "maximum": 0.077127,
+     "p95": null,
+     "p99": null,
+     "allocations": 5,
+     "ms": [
+      0.077127
+     ]
+    },
+    "resolve_100_themes": {
+     "n": 1,
+     "median": 0.04622,
+     "maximum": 0.04622,
+     "p95": null,
+     "p99": null,
+     "allocations": 100,
+     "ms": [
+      0.04622
+     ]
+    }
+   }
+  },
+  {
+   "kind": "bytes",
+   "size_bytes": 50000000,
+   "lines": null,
+   "peak_kib": 1411852,
+   "ops": {
+    "load": {
+     "n": 1,
+     "median": 1381.300797,
+     "maximum": 1381.300797,
+     "p95": null,
+     "p99": null,
+     "allocations": 143,
+     "ms": [
+      1381.300797
+     ]
+    },
+    "first": {
+     "n": 1,
+     "median": 694.607522,
+     "maximum": 694.607522,
+     "p95": null,
+     "p99": null,
+     "allocations": 118,
+     "ms": [
+      694.607522
+     ]
+    },
+    "middle": {
+     "n": 1,
+     "median": 695.753716,
+     "maximum": 695.753716,
+     "p95": null,
+     "p99": null,
+     "allocations": 118,
+     "ms": [
+      695.753716
+     ]
+    },
+    "last": {
+     "n": 1,
+     "median": 699.848363,
+     "maximum": 699.848363,
+     "p95": null,
+     "p99": null,
+     "allocations": 118,
+     "ms": [
+      699.848363
+     ]
+    },
+    "undo": {
+     "n": 1,
+     "median": 1397.180797,
+     "maximum": 1397.180797,
+     "p95": null,
+     "p99": null,
+     "allocations": 119,
+     "ms": [
+      1397.180797
+     ]
+    },
+    "redo": {
+     "n": 1,
+     "median": 1384.062946,
+     "maximum": 1384.062946,
+     "p95": null,
+     "p99": null,
+     "allocations": 119,
+     "ms": [
+      1384.062946
+     ]
+    },
+    "source_first": {
+     "n": 1,
+     "median": 33.131707,
+     "maximum": 33.131707,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      33.131707
+     ]
+    },
+    "flush_preview": {
+     "n": 1,
+     "median": 669.816925,
+     "maximum": 669.816925,
+     "p95": null,
+     "p99": null,
+     "allocations": 117,
+     "ms": [
+      669.816925
+     ]
+    },
+    "burst_20_deferred": {
+     "n": 1,
+     "median": 663.895678,
+     "maximum": 663.895678,
+     "p95": null,
+     "p99": null,
+     "allocations": 20,
+     "ms": [
+      663.895678
+     ]
+    },
+    "visible_rows_and_syntax": {
+     "n": 1,
+     "median": 0.064056,
+     "maximum": 0.064056,
+     "p95": null,
+     "p99": null,
+     "allocations": 77,
+     "ms": [
+      0.064056
+     ]
+    },
+    "words": {
+     "n": 1,
+     "median": 639.405333,
+     "maximum": 639.405333,
+     "p95": null,
+     "p99": null,
+     "allocations": 0,
+     "ms": [
+      639.405333
+     ]
+    },
+    "preview": {
+     "n": 1,
+     "median": 654.950981,
+     "maximum": 654.950981,
+     "p95": null,
+     "p99": null,
+     "allocations": 116,
+     "ms": [
+      654.950981
+     ]
+    },
+    "copy": {
+     "n": 1,
+     "median": 26.011766,
+     "maximum": 26.011766,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      26.011766
+     ]
+    },
+    "mutation_history": {
+     "n": 1,
+     "median": 31.351607,
+     "maximum": 31.351607,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      31.351607
+     ]
+    },
+    "search": {
+     "n": 1,
+     "median": 36.424313,
+     "maximum": 36.424313,
+     "p95": null,
+     "p99": null,
+     "allocations": 21,
+     "ms": [
+      36.424313
+     ]
+    },
+    "replace": {
+     "n": 1,
+     "median": 1421.965083,
+     "maximum": 1421.965083,
+     "p95": null,
+     "p99": null,
+     "allocations": 171,
+     "ms": [
+      1421.965083
+     ]
+    },
+    "paste": {
+     "n": 1,
+     "median": 1206.071033,
+     "maximum": 1206.071033,
+     "p95": null,
+     "p99": null,
+     "allocations": 175,
+     "ms": [
+      1206.071033
+     ]
+    },
+    "delete": {
+     "n": 1,
+     "median": 659.619805,
+     "maximum": 659.619805,
+     "p95": null,
+     "p99": null,
+     "allocations": 171,
+     "ms": [
+      659.619805
+     ]
+    },
+    "atomic_write": {
+     "n": 1,
+     "median": 376.274814,
+     "maximum": 376.274814,
+     "p95": null,
+     "p99": null,
+     "allocations": 13,
+     "ms": [
+      376.274814
+     ]
+    },
+    "read_utf8": {
+     "n": 1,
+     "median": 39.838244,
+     "maximum": 39.838244,
+     "p95": null,
+     "p99": null,
+     "allocations": 4,
+     "ms": [
+      39.838244
+     ]
+    },
+    "workspace_one_file": {
+     "n": 1,
+     "median": 0.086621,
+     "maximum": 0.086621,
+     "p95": null,
+     "p99": null,
+     "allocations": 5,
+     "ms": [
+      0.086621
+     ]
+    },
+    "resolve_100_themes": {
+     "n": 1,
+     "median": 0.05321,
+     "maximum": 0.05321,
+     "p95": null,
+     "p99": null,
+     "allocations": 100,
+     "ms": [
+      0.05321
+     ]
+    }
+   }
+  },
+  {
+   "kind": "bytes",
+   "size_bytes": 99999999,
+   "lines": null,
+   "peak_kib": 2731856,
+   "ops": {
+    "load": {
+     "n": 1,
+     "median": 2721.13164,
+     "maximum": 2721.13164,
+     "p95": null,
+     "p99": null,
+     "allocations": 149,
+     "ms": [
+      2721.13164
+     ]
+    },
+    "first": {
+     "n": 1,
+     "median": 1383.034553,
+     "maximum": 1383.034553,
+     "p95": null,
+     "p99": null,
+     "allocations": 123,
+     "ms": [
+      1383.034553
+     ]
+    },
+    "middle": {
+     "n": 1,
+     "median": 1399.499147,
+     "maximum": 1399.499147,
+     "p95": null,
+     "p99": null,
+     "allocations": 123,
+     "ms": [
+      1399.499147
+     ]
+    },
+    "last": {
+     "n": 1,
+     "median": 1388.976453,
+     "maximum": 1388.976453,
+     "p95": null,
+     "p99": null,
+     "allocations": 123,
+     "ms": [
+      1388.976453
+     ]
+    },
+    "undo": {
+     "n": 1,
+     "median": 2768.479451,
+     "maximum": 2768.479451,
+     "p95": null,
+     "p99": null,
+     "allocations": 124,
+     "ms": [
+      2768.479451
+     ]
+    },
+    "redo": {
+     "n": 1,
+     "median": 2695.567583,
+     "maximum": 2695.567583,
+     "p95": null,
+     "p99": null,
+     "allocations": 124,
+     "ms": [
+      2695.567583
+     ]
+    },
+    "source_first": {
+     "n": 1,
+     "median": 65.693039,
+     "maximum": 65.693039,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      65.693039
+     ]
+    },
+    "flush_preview": {
+     "n": 1,
+     "median": 1298.05859,
+     "maximum": 1298.05859,
+     "p95": null,
+     "p99": null,
+     "allocations": 122,
+     "ms": [
+      1298.05859
+     ]
+    },
+    "burst_20_deferred": {
+     "n": 1,
+     "median": 1350.776704,
+     "maximum": 1350.776704,
+     "p95": null,
+     "p99": null,
+     "allocations": 20,
+     "ms": [
+      1350.776704
+     ]
+    },
+    "visible_rows_and_syntax": {
+     "n": 1,
+     "median": 0.067702,
+     "maximum": 0.067702,
+     "p95": null,
+     "p99": null,
+     "allocations": 77,
+     "ms": [
+      0.067702
+     ]
+    },
+    "words": {
+     "n": 1,
+     "median": 1248.089701,
+     "maximum": 1248.089701,
+     "p95": null,
+     "p99": null,
+     "allocations": 0,
+     "ms": [
+      1248.089701
+     ]
+    },
+    "preview": {
+     "n": 1,
+     "median": 1288.16887,
+     "maximum": 1288.16887,
+     "p95": null,
+     "p99": null,
+     "allocations": 121,
+     "ms": [
+      1288.16887
+     ]
+    },
+    "copy": {
+     "n": 1,
+     "median": 52.706656,
+     "maximum": 52.706656,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      52.706656
+     ]
+    },
+    "mutation_history": {
+     "n": 1,
+     "median": 63.814541,
+     "maximum": 63.814541,
+     "p95": null,
+     "p99": null,
+     "allocations": 1,
+     "ms": [
+      63.814541
+     ]
+    },
+    "search": {
+     "n": 1,
+     "median": 151.166686,
+     "maximum": 151.166686,
+     "p95": null,
+     "p99": null,
+     "allocations": 22,
+     "ms": [
+      151.166686
+     ]
+    },
+    "replace": {
+     "n": 1,
+     "median": 3115.446915,
+     "maximum": 3115.446915,
+     "p95": null,
+     "p99": null,
+     "allocations": 178,
+     "ms": [
+      3115.446915
+     ]
+    },
+    "paste": {
+     "n": 1,
+     "median": 2619.485574,
+     "maximum": 2619.485574,
+     "p95": null,
+     "p99": null,
+     "allocations": 180,
+     "ms": [
+      2619.485574
+     ]
+    },
+    "delete": {
+     "n": 1,
+     "median": 1473.331425,
+     "maximum": 1473.331425,
+     "p95": null,
+     "p99": null,
+     "allocations": 176,
+     "ms": [
+      1473.331425
+     ]
+    },
+    "atomic_write": {
+     "n": 1,
+     "median": 502.926298,
+     "maximum": 502.926298,
+     "p95": null,
+     "p99": null,
+     "allocations": 13,
+     "ms": [
+      502.926298
+     ]
+    },
+    "read_utf8": {
+     "n": 1,
+     "median": 137.304653,
+     "maximum": 137.304653,
+     "p95": null,
+     "p99": null,
+     "allocations": 5,
+     "ms": [
+      137.304653
+     ]
+    },
+    "workspace_one_file": {
+     "n": 1,
+     "median": 0.068734,
+     "maximum": 0.068734,
+     "p95": null,
+     "p99": null,
+     "allocations": 5,
+     "ms": [
+      0.068734
+     ]
+    },
+    "resolve_100_themes": {
+     "n": 1,
+     "median": 0.046259,
+     "maximum": 0.046259,
+     "p95": null,
+     "p99": null,
+     "allocations": 100,
+     "ms": [
+      0.046259
+     ]
+    }
+   }
+  }
+ ]
+}

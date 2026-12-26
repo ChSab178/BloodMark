@@ -55,7 +55,11 @@ pub fn main() -> u8 {
                 return 3
             }
             defer std.sys.Fs.Lock.release(move guard)
-            run(std.path.join(dir, "session.json"))
+            let result = run(std.path.join(dir, "session.json"))
+            if result == 2 {
+                std.sys.Stdio.eprintln("Bloodmark could not open a window. Check the desktop session and graphics driver. On Linux check Vulkan and the bundled wgpu library.")
+            }
+            result
         }
     }
 }

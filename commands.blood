@@ -27,7 +27,7 @@ pub fn choices(app: App) -> Vec<str> {
         let p = app.prefs.clone()
         return ["Appearance", "Toggle theme", "Word wrap  ${p.wrap}", "Line numbers  ${p.numbers}", "Continue lists  ${p.lists}",
             "Pair brackets  ${p.pairs}", "Sync scrolling  ${p.sync}", "Tab width  ${p.tab}",
-            "Autosave ms  ${p.autosave}", "Editor size  ${p.size}", "Reading size  ${p.reading}", "About"]
+            "Autosave  ${app.trigger}", "Delay ms  ${p.autosave}", "Editor size  ${p.size}", "Reading size  ${p.reading}", "About"]
     }
     if panel == "Appearance" {
         let p = app.themes.prefs
@@ -290,7 +290,8 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
     else if action.starts_with("Pair brackets ") { s.prefs.pairs = !s.prefs.pairs }
     else if action.starts_with("Sync scrolling ") { s.prefs.sync = !s.prefs.sync }
     else if action.starts_with("Tab width ") { s.prefs.tab = if s.prefs.tab == 4 { 2 } else { 4 } }
-    else if action.starts_with("Autosave ms ") { s.prefs.autosave = (s.prefs.autosave + 1000) % 6000 }
+    else if action.starts_with("Autosave  ") { cycle_autosave(mut s) }
+    else if action.starts_with("Delay ms ") { s.prefs.autosave = (s.prefs.autosave % 5000) + 1000 }
     else if action.starts_with("Editor size ") { s.prefs.size = 12 + (std.num.max(11, s.prefs.size) - 11) % 13 }
     else if action.starts_with("Reading size ") { s.prefs.reading = 14 + (s.prefs.reading - 13) % 13 }
     else if supported(action) { visit(mut s, action) }
@@ -299,11 +300,17 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
 
 pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, ui.desktop.Host, ui.WindowHost, std.sys.Process } {
     s.doc.defer_preview = s.doc.body.len() >= 65536
+    let was_delay = s.trigger == "After delay"
+    let delay = s.prefs.autosave
     let old_panel = s.panel.clone()
     let rev = s.doc.body.rev()
     let generation = s.generation
     match move msg {
         .WindowFocus(focused) => {
+            if !focused && s.focused && s.trigger == "On focus loss" {
+                let _ = save_if_named(mut s.doc)
+                persist(mut s)
+            }
             if focused && !s.focused && s.panel != "Themes" { reload_themes(mut s); follow_system(mut s) }
             s.focused = focused
             return
@@ -314,7 +321,7 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
         }
         .Recover(id) => { if id == generation { persist(mut s) }; return }
         .Autosave(id) => {
-            if id == generation && s.doc.dirty() && s.prefs.autosave > 0 && s.doc.path != "" {
+            if id == generation && s.trigger == "After delay" && s.doc.dirty() && s.prefs.autosave > 0 && s.doc.path != "" {
                 let path = s.doc.path.clone()
                 let _ = save(mut s.doc, path)
                 persist(mut s)
@@ -328,6 +335,7 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
         .Switch(index) => {
             if move (try s.others.remove(index)) is .Ok(doc) {
                 let prior = std.mem.replace(mut s.doc, move doc)
+                if s.trigger == "On switch" && !save_if_named(mut prior) { s.warning = "Previous file not saved. Check Documents" }
                 s.others.push(move prior)
                 s.generation += 1
                 s.preview = 0
@@ -365,10 +373,17 @@ pub fn update(mut s: App, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys
             cmds.focus(ui.key("app").child("layout").child("main").child("panes").child("Markdown").child("editor"))
         }
     }
+    if was_delay != (s.trigger == "After delay") || delay != s.prefs.autosave {
+        s.generation += 1
+        if s.doc.stale && s.prefs.mode != "Source" { s.doc.redraw_preview() }
+        if s.trigger == "After delay" && s.doc.status != "Recovered draft" && s.doc.dirty() {
+            cmds.after(std.time.millis(s.prefs.autosave.to_i64()),.Autosave(s.generation))
+        }
+    }
     if generation == s.generation && rev != s.doc.body.rev() {
         s.generation += 1
         if s.doc.stale && s.prefs.mode != "Source" { cmds.after(std.time.millis(55), .Render(s.generation)) }
         cmds.after(std.time.millis(250), .Recover(s.generation))
-        if s.prefs.autosave > 0 { cmds.after(std.time.millis(s.prefs.autosave.to_i64()), .Autosave(s.generation)) }
+        if s.trigger == "After delay" && s.prefs.autosave > 0 { cmds.after(std.time.millis(s.prefs.autosave.to_i64()), .Autosave(s.generation)) }
     } else if generation != s.generation || old_panel == "Settings" { persist(mut s) }
 }

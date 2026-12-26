@@ -54,6 +54,14 @@ shot() {
 }
 key() { xdotool key --clearmodifiers "$@"; sleep .2; }
 click() { xdotool mousemove --window "$id" "$1" "$2" click 1; sleep .2; }
+if [[ ${1:-} == latency ]]; then
+    click 592 498
+    key End
+    xdotool mousemove --window "$id" 274 620
+    sleep .4
+    BLOODMARK_PRIVATE_XVFB=1 python3 verification/tools/latency.py "$id"
+    exit
+fi
 if [[ ${1:-} == stress ]]; then
     click 535 144
     echo "cycles RSS_KiB HWM_KiB"

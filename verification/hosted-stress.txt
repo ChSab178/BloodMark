@@ -1,0 +1,10 @@
+Architecture:                            x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+MemTotal:       16367500 kB
+vendor/blood-0.0.23-src.tar.gz: OK
+vendor/shaders.metallib: OK
+ok: built bloodmark.perf.main -> benchmark
+plain 1000000 1057780 edit median 452.597847
+bytes 50000000 1411852 edit median 694.607522
+bytes 100000000 2731856 edit median 1383.034553

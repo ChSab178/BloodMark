@@ -1,0 +1,12 @@
+bloodmark.carbon schema valid body=17.29 muted=8.02 sidebar=15.88 selection=7.23 syntax=12.56
+bloodmark.contrast-dark schema valid body=20.62 muted=16.99 sidebar=19.03 selection=6.94 syntax=13.31
+bloodmark.contrast-light schema valid body=21.00 muted=15.33 sidebar=19.43 selection=15.13 syntax=8.58
+bloodmark.dark schema valid body=16.72 muted=7.92 sidebar=15.60 selection=9.94 syntax=6.97
+bloodmark.forest schema valid body=14.81 muted=8.84 sidebar=13.21 selection=6.49 syntax=10.56
+bloodmark.graphite schema valid body=13.39 muted=7.08 sidebar=12.34 selection=7.00 syntax=8.40
+bloodmark.light schema valid body=16.92 muted=5.73 sidebar=14.98 selection=12.95 syntax=5.02
+bloodmark.midnight schema valid body=15.19 muted=8.41 sidebar=14.15 selection=8.42 syntax=8.74
+bloodmark.ocean schema valid body=14.58 muted=8.10 sidebar=13.11 selection=7.29 syntax=9.13
+bloodmark.paper schema valid body=15.24 muted=5.93 sidebar=13.94 selection=11.36 syntax=6.52
+bloodmark.sepia schema valid body=11.77 muted=5.49 sidebar=10.40 selection=8.53 syntax=5.80
+local.ember schema valid

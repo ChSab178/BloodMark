@@ -309,17 +309,98 @@ test "incremental lines and words agree with full indexing" {
         seed = (seed * 48271) % 2147483647
         d.select(seed % (d.body.len()+1))
         if i % 7 == 0 { d.select((seed / 71) % (d.body.len()+1), true) }
-        let samples = ["日", "a", "é", "👩‍💻", "\n", "’", "ع", "", " **", "```", "а", "é"]
+        let samples = ["line\n\nword\n", "日", "a", "é", "👩‍💻", "\n", "’", "ع", "", " **", "```", "а", "é"]
         d.insert(samples[seed % samples.len()])
         if i % 11 == 0 { d.edit(.Undo) }
         if i % 22 == 0 { d.edit(.Redo) }
         let check = document("", d.body.to_str())
+        assert d.words == count_words(d.body.text())
         assert d.words == check.words
         assert d.starts.len() == check.starts.len()
-        for n in 0..d.starts.len() { assert d.starts[n] == check.starts[n] }
+        for n in 0..d.starts.len() { assert d.starts[n] == check.starts[n]; assert d.line_words[n] == check.line_words[n] }
         if i % 5 == 0 {
             d.redraw_preview()
             assert plain(d.blocks) == plain(check.blocks)
         }
+    }
+}
+
+test "multiline replacement, line joins and undo retain unaffected suffix" {
+    let raw = "before\ntwo words\n\nاردو\nlast line\n"
+    let d = document("",raw)
+    d.select(d.starts[1])
+    d.select(d.starts[4],true)
+    d.insert("one\n")
+    assert d.words == 4
+    assert d.starts.len() == 4
+    d.edit(.Undo)
+    assert d.body.text() == raw
+    assert d.words == 6
+    d.edit(.Redo)
+    assert d.words == 4
+    d.select(d.starts[2])
+    navigate(mut d,.Backspace,false, Settings {})
+    assert d.words == 3
+    assert d.body.text() == "before\nonelast line\n"
+    d.edit(.Undo)
+    assert d.words == 4
+    assert d.starts[3] == d.body.len()
+}
+
+test "autosave triggers are exclusive and respect external changes" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let tmp = std.r#test.TempDir.new()?
+            defer std.r#test.TempDir.close_quiet(move tmp)
+            let file = tmp.join("work.md")?
+            let session = tmp.join("session.json")?
+            let s = App {}
+            load_session(mut s,session)
+            assert create(file,"original")
+            visit(mut s,file)
+            let c = ui.Cmds.new<Msg>()
+            cycle_autosave(mut s)
+            s.doc.insert("local ")
+            let id = s.generation
+            update(mut s,.Autosave(id),mut c)
+            assert s.doc.dirty()
+            s.focused = true
+            update(mut s,.WindowFocus(false),mut c)
+            assert !s.doc.dirty()
+            assert read(file) is .Some(raw) && raw == "local original"
+            cycle_autosave(mut s)
+            s.doc.insert("more ")
+            visit(mut s,"")
+            assert read(file) is .Some(raw) && raw == "local more original"
+            visit(mut s,file)
+            s.doc.insert("mine ")
+            assert atomic(file,"external")
+            visit(mut s,"")
+            assert s.warning != ""
+            assert read(file) is .Some(raw) && raw == "external"
+            cycle_autosave(mut s)
+            let restored = App {}
+            load_session(mut restored,session)
+            assert restored.trigger == "Disabled"
+        }
+    }
+}
+
+test "restoring and switching away does not publish an unreviewed crash draft" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("private.md")?
+        assert create(path,"saved")
+        let s = App { session: tmp.join("session.json")?, trigger:"On switch" }
+        visit(mut s,path)
+        s.doc.insert("draft ")
+        persist(mut s)
+        let recovered = App {}
+        load_session(mut recovered,s.session)
+        recovered.trigger = "On switch"
+        visit(mut recovered,"")
+        assert read(path) is .Some(text) && text == "saved"
+        assert recovered.others[0].dirty()
     }
 }

@@ -55,6 +55,7 @@ pub struct App {
     back: Vec<str> = []
     forward: Vec<str> = []
     session: str = ""
+    trigger: str = "After delay"
     panel: str = ""
     query: str = ""
     search: Search = Search {}
@@ -137,6 +138,24 @@ pub fn save(mut d: Document, path: str) -> bool needs { std.sys.Fs } {
     true
 }
 
+pub fn save_if_named(mut d: Document) -> bool needs { std.sys.Fs } {
+    if d.path == "" || !d.dirty() || d.status == "Recovered draft" { return true }
+    let file = d.path.clone()
+    save(mut d,file)
+}
+
+pub fn cycle_autosave(mut s: App) needs { std.sys.Fs } {
+    let next = if s.trigger == "After delay" { "On focus loss" }
+        else if s.trigger == "On focus loss" { "On switch" }
+        else if s.trigger == "On switch" { "Disabled" }
+        else { "After delay" }
+    if s.session != "" && !atomic(std.path.join(parent(s.session),"autosave.json"),std.json.encode(next)) {
+        s.warning = "Could not save autosave setting"
+        return
+    }
+    s.trigger = move next
+}
+
 pub fn snapshot(d: Document) -> Snapshot {
     let dirty = d.dirty()
     Snapshot {
@@ -169,6 +188,9 @@ pub fn restore(snap: Snapshot) -> Option<Document> needs { std.sys.Fs } {
 
 pub fn load_session(mut app: App, path: str) needs { std.sys.Fs } {
     app.session = path.clone()
+    if theme_file(std.path.join(parent(path),"autosave.json")) is .Some(data) && (try std.json.decode<str>(data)) is .Ok(trigger) {
+        if trigger == "On focus loss" || trigger == "On switch" || trigger == "Disabled" { app.trigger = trigger.clone() }
+    }
     if !(std.sys.Fs.exists(path) ?? true) { return }
     let raw = read(path) ?? ""
     let .Ok(saved) = try std.json.decode<Session>(raw) else {
@@ -182,6 +204,7 @@ pub fn load_session(mut app: App, path: str) needs { std.sys.Fs } {
     app.prefs.width = std.num.min(420, std.num.max(180, app.prefs.width))
     app.prefs.split = std.num.min(80, std.num.max(20, app.prefs.split))
     app.prefs.autosave = std.num.min(60000, app.prefs.autosave)
+    if app.prefs.autosave == 0 { if app.trigger == "After delay" { app.trigger = "Disabled" }; app.prefs.autosave = 1000 }
     let first = true
     for snap in saved.docs {
         if move restore(snap) is .Some(d) {
@@ -256,6 +279,7 @@ pub fn visit(mut app: App, path: str, history: bool = true) needs { std.sys.Fs }
         app.prefs.recent = move recent
     }
     let last = std.mem.replace(mut app.doc, move next)
+    if app.trigger == "On switch" && app.session != "" && !save_if_named(mut last) { app.warning = "Previous file not saved. Check Documents" }
     if history && last.path != "" { if app.back.len() >= 512 { let _ = app.back.remove(0) ?? "" }; app.back.push(last.path.clone()); app.forward.clear() }
     if last.path != "" || last.dirty() { app.others.push(move last) }
     app.generation += 1

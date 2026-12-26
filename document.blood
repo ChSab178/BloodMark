@@ -10,6 +10,7 @@ pub struct Document {
     caret: u64 = 0
     top: u64 = 0
     starts: Vec<u64> = []
+    line_words: Vec<u64> = []
     blocks: Vec<Block> = []
     defer_preview: bool = false
     stale: bool = false
@@ -50,7 +51,13 @@ pub fn Document.index(mut d: Document) {
     for i in 0..text.len() {
         if text.byte(i) == 10 { d.starts.push(i + 1) }
     }
-    d.words = count_words(text)
+    d.words = 0
+    d.line_words.clear()
+    for line in 0..d.starts.len() {
+        let words = count_words(text[d.starts[line]..d.end_at(line)])
+        d.line_words.push(words)
+        d.words += words
+    }
     d.invalidate()
     d.top = std.num.min(d.top, d.starts.len() - 1)
 }
@@ -101,40 +108,64 @@ pub fn Document.selected(d: Document) -> str {
     d.body.text()[d.lo()..d.hi()]
 }
 
+// The delta is in the previous revision's coordinates. Every line after
+// the replaced interval retains its word count, even for history replay.
+priv fn Document.reindex(mut d: Document, change: ui.doc.EditDelta) {
+    let first = d.line_at(change.at)
+    let tail = d.line_at(change.at + change.deleted_len) + 1
+    let previous = d.starts.len()
+    let total = d.body.line_count()
+    let kept = previous - tail
+    let next = total - kept
+    for i in first..tail { d.words -= d.line_words[i] }
+    if previous != total {
+        while d.starts.len() < total {
+            d.starts.push(0)
+            d.line_words.push(0)
+        }
+        if kept > 0 {
+            d.starts.copy_within(next,tail,kept)
+            d.line_words.copy_within(next,tail,kept)
+        }
+        d.starts.truncate(total)
+        d.line_words.truncate(total)
+    }
+    if change.deleted_len != change.inserted_len {
+        for i in next..total {
+            d.starts[i] = d.starts[i] - change.deleted_len + change.inserted_len
+        }
+    }
+    if next > first + 1 {
+        let line = first
+        for pos in change.at..change.at + change.inserted_len {
+            if d.body.text().byte(pos) == 10 {
+                line += 1
+                d.starts[line] = pos + 1
+            }
+        }
+    }
+    for i in first..next {
+        let end = d.end_at(i)
+        let n = count_words(d.body.text()[d.starts[i]..end])
+        d.line_words[i] = n
+        d.words += n
+    }
+    d.top = std.num.min(d.top,total - 1)
+}
+
 pub fn Document.edit(mut d: Document, move edit: ui.doc.Edit) {
     let rev = d.body.rev()
     if d.body.apply(rev, edit) is .Some(delta) {
         d.select(delta.at + delta.inserted_len)
         d.status = ""
-        d.index()
+        d.reindex(delta)
+        d.invalidate()
     }
 }
 
 pub fn Document.insert(mut d: Document, text: str) {
     let selection = ui.doc.Selection { anchor: d.anchor, caret: d.caret }
-    // Count complete affected lines, so punctuation and adjoining words are included.
-    let line = d.line_at(d.lo())
-    let start = d.starts[line]
-    let end = d.end_at(line)
-    if d.hi() > end || text.contains("\n") {
-        d.edit(.Replace { selection, text: text.clone() })
-        return
-    }
-    let old = count_words(d.body.text()[start..end])
-    let rev = d.body.rev()
-    if d.body.apply(rev, .Replace { selection, text: text.clone() }) is .Some(delta) {
-        d.select(delta.at + delta.inserted_len)
-        d.status = ""
-        if delta.at < start || delta.at + delta.deleted_len > end { d.index(); return }
-        if delta.deleted_len != delta.inserted_len {
-            for i in line + 1..d.starts.len() {
-                d.starts[i] = d.starts[i] - delta.deleted_len + delta.inserted_len
-            }
-        }
-        let stop = end - delta.deleted_len + delta.inserted_len
-        d.words = d.words - old + count_words(d.body.text()[start..stop])
-        d.invalidate()
-    }
+    d.edit(.Replace { selection, text: text.clone() })
 }
 
 pub fn Document.wrap(mut d: Document, left: str, right: str) {
