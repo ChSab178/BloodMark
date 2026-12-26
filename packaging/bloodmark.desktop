@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Bloodmark
+Comment=Write and preview Markdown documents
+Exec=bloodmark %f
+Icon=bloodmark
+Categories=Utility;TextEditor;
+MimeType=text/markdown;text/plain;
+Terminal=false

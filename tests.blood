@@ -122,8 +122,8 @@ test "format and list continuation" {
     d.caret = 10
     d.wrap("**", "**")
     assert d.selected() == "read"
-    assert syntax("**read**", 4)
-    assert !syntax("read", 0)
+    assert highlight("**read**")[4] == 2
+    assert highlight("read")[0] == 0
 }
 
 test "safe export" {

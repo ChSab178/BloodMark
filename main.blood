@@ -78,6 +78,7 @@ pub fn run(session: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process,
     defer r.close()
     let bin = parent(std.sys.Process.self_path() ?? "")
     let assets = std.sys.Env.var("BLOODMARK_ASSETS") ?? std.path.join(bin, "assets")
+    language(mut s,assets)
     load_appearance(mut s, parent(session), assets)
     follow_system(mut s)
     let scale: u64 = 100
@@ -89,6 +90,10 @@ pub fn run(session: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process,
         let family: view str = if i >= 3 { mono } else { serif }
         let file = assets != "" && (std.sys.Fs.exists(path) ?? false)
         r.font(ui.FACE_USER + i.to_u8(), if file { path.clone() } else { family.to_owned() }, if i == 1 || i == 4 { ui.FACE_BOLD } else { ui.FACE_REGULAR })
+    }
+    if std.os.linux() {
+        let families = ["Noto Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans CJK JP","Noto Emoji"]
+        for i in 0..5 { r.font(ui.FACE_USER+5+i.to_u8(),families[i].clone(),ui.FACE_REGULAR) }
     }
     let opened = false
     loop {

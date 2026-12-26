@@ -14,10 +14,10 @@ priv fn tool(mut v: ui.View<Msg>, t: Theme, cmd: str, active: bool = false, enab
     }
 }
 
-pub fn nav(mut v: ui.View<Msg>, t: Theme, action: str) {
+pub fn nav(mut v: ui.View<Msg>, t: Theme, s: App, action: str) {
     v.row(action, ui.Box { h: fixed(38.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(8.0, 0.0), style: clickable(mut v, t, t.side) }) { mut v =>
         icon(mut v, "icon", action, t.ink)
-        label(mut v, "name", action, t.ink)
+        label(mut v, "name", translate(s,action), t.ink)
     }
     v.on_click(.Do(action.clone()))
 }
@@ -33,21 +33,21 @@ pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
         let search = v.style(ui.Style { border: .Some(t.edge), border_w: 1.0, radius: 7.0, hover_bg: .Some(t.hover) })
         v.row("search", ui.Box { h: fixed(38.0), align: .Center, gap: 10.0, style: search, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
             icon(mut v, "search", "Quick open", t.sidebar_fg)
-            label(mut v, "query", "Search", t.muted)
+            label(mut v, "query", translate(s,"Search"), t.muted)
             gap(mut v)
             label(mut v, "hint", if std.os.macos() { "Cmd K" } else { "Ctrl K" }, t.muted, 13.0)
         }
         v.on_click(.Do("Quick open"))
         v.rect("margin", ui.Box { h: fixed(14.0) })
-        nav(mut v, t, "Favorites")
-        nav(mut v, t, "Recent")
+        nav(mut v, t, s, "Favorites")
+        nav(mut v, t, s, "Recent")
         v.row("files", ui.Box { h: fixed(52.0), align: .Center, pad: ui.Insets { left: 8.0, top: 10.0 } }) { mut v =>
-            label(mut v, "title", "FILES", t.muted, 12.0, ui.FACE_SEMIBOLD)
+            label(mut v, "title", translate(s,"FILES"), t.muted, 12.0, ui.FACE_SEMIBOLD)
             gap(mut v)
             tool(mut v, t, "Files")
         }
         v.scroll("tree${s.tree_start}", ui.Box { h: .Fill }) { mut v =>
-            if s.prefs.root == "" { v.button_styled("folder", "Open folder", clickable(mut v, t, t.side), .Do("Open folder")) }
+            if s.prefs.root == "" { v.button_styled("folder", translate(s,"Open folder"), clickable(mut v, t, t.side), .Do("Open folder")) }
             if s.tree_start > 0 {
                 v.button_styled("previous", "Previous files", clickable(mut v, t, t.side), .TreePage(s.tree_start - 200))
             }
@@ -76,7 +76,7 @@ pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
         divider(mut v, t, "divider")
         v.row("tools", ui.Box { h: fixed(52.0), align: .Center }) { mut v =>
             tool(mut v, t, "Settings")
-            label(mut v, "prefs", "Settings", t.sidebar_fg)
+            label(mut v, "prefs", translate(s,"Settings"), t.sidebar_fg)
             v.on_click(.Do("Settings"))
             gap(mut v)
             tool(mut v, t, "Toggle theme")
@@ -110,10 +110,10 @@ pub fn status(mut v: ui.View<Msg>, s: App, t: Theme) {
     divider(mut v, t, "statusEdge")
     v.row("status", ui.Box { style: surface(mut v,t.status_bg), h: fixed(52.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
         if message == "Saved" { icon(mut v, "saved", "check", t.status_fg) }
-        label(mut v, "message", message, if s.warning != "" || d.status != "" { t.alert } else { t.status_fg }, 14.0)
+        label(mut v, "message", translate(s,message), if s.warning != "" || d.status != "" { t.alert } else { t.status_fg }, 14.0)
         gap(mut v)
         label(mut v, "format", if d.path.ends_with(".txt") { "Text" } else { "Markdown" }, t.status_fg, 14.0)
-        label(mut v, "words", "·   ${d.words} words", t.status_fg, 14.0)
+        label(mut v, "words", "·   ${d.words} ${translate(s,"words")}", t.status_fg, 14.0)
         tool(mut v, t, "Focus", s.focus)
     }
 }
@@ -130,14 +130,14 @@ pub fn splitter(mut v: ui.View<Msg>, t: Theme, side: bool, offset: f32, width: f
 }
 
 pub fn draw(_id: u64, s: App, mut v: ui.View<Msg>) {
-    let t = if s.themes.list.is_empty() { theme(s.prefs.light) } else { s.themes.current }
+    let t = if s.themes.list.is_empty() { theme(s.prefs.light) } else { s.themes.current.clone() }
     let width = std.num.max(500.0, v.width())
     let side = if !s.focus && s.prefs.sidebar { std.num.min(s.prefs.width.to_f32(), width * 0.3) } else { 0.0 }
     let work = width - (if side > 0.0 { side + 5.0 } else { 0.0 })
     let split = s.prefs.mode == "Split"
     let left = if split { (work - 5.0) * s.prefs.split.to_f32() / 100.0 }
         else if s.focus && s.prefs.mode == "Source" { std.num.min(work, 880.0) } else { work }
-    shortcuts(mut v, s)
+    if s.panel == "" { shortcuts(mut v, s) }
     v.stack("app", ui.Box { h: .Fill, style: surface(mut v, t.page) }) { mut v =>
         v.row("layout", ui.Box { h: .Fill }) { mut v =>
             if side > 0.0 {

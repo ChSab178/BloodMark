@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-${{ github.ref }}-${{ github.event_name }}
+  group: native-${{ github.ref }}-${{ github.event_name }}-${{ inputs.windows }}-${{ inputs.desktop }}
   cancel-in-progress: true
 jobs:
   native:
@@ -31,13 +31,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-15","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
+        runner: ${{ fromJSON(inputs.windows && '["windows-2025"]' || inputs.desktop && '["macos-26","windows-2025"]' || inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","windows-2025"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           key: blood-native-0.0.23-v29.0.1.1-${{ matrix.runner }}
           path: |
@@ -50,7 +50,7 @@ jobs:
           case "${{ matrix.runner }}" in
             ubuntu-24.04) file=linux-x86_64.tar.gz; hash=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
             ubuntu-24.04-arm) file=linux-arm64.tar.gz; hash=d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e ;;
-            macos-15) file=macos-arm64.tar.gz; hash=f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355 ;;
+            macos-26) file=macos-arm64.tar.gz; hash=f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355 ;;
             windows-2025) file=windows-x86_64.zip; hash=5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc ;;
           esac
           mkdir -p build/download build/toolchain
@@ -71,6 +71,7 @@ jobs:
           echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
           scripts/renderer.sh
       - if: runner.os == 'Linux'
+        shell: bash
         run: |
           blood --version
           scripts/offline.sh test 2>&1 | tee build/tests.log
@@ -93,8 +94,18 @@ jobs:
           lld-link --version
           $log = Join-Path $PWD "build/tests.log"
           ./scripts/package.ps1 2>&1 | Tee-Object $log
+          $p = Start-Process -FilePath "$PWD/build/windows-x86_64/bloodmark.exe" -PassThru
+          try {
+            Start-Sleep 5
+            $p.Refresh()
+            if ($p.HasExited) { "Windows startup exited $($p.ExitCode)" | Tee-Object -Append $log }
+            elseif ($p.MainWindowHandle -ne 0) { "Windows top-level window detected" | Tee-Object -Append $log }
+            else { "No observable desktop window" | Tee-Object -Append $log }
+          } finally {
+            if (!$p.HasExited) { Stop-Process -Id $p.Id }
+          }
       - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Native-${{ matrix.runner }}
           retention-days: 1
@@ -102,5 +113,7 @@ jobs:
             build/tests.log
             build/*.zip
             build/*.dmg
+            build/*setup*.exe
+            verification/screenshots/smoke.png
             build/linux.tar.gz
             verification/ci.json

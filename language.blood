@@ -1,0 +1,36 @@
+namespace bloodmark
+
+// Preserve a grapheme's leading script for all its combining characters.
+pub fn script_face(ch: u32, normal: u8) -> u8 {
+    if !std.os.linux() { return normal }
+    if (ch >= 0x600 && ch <= 0x8ff) || (ch >= 0xfb50 && ch <= 0xfdff) { return ui.FACE_USER + 5 }
+    if ch >= 0x900 && ch <= 0x97f { return ui.FACE_USER + 6 }
+    if ch >= 0x980 && ch <= 0x9ff { return ui.FACE_USER + 7 }
+    if (ch >= 0x3000 && ch <= 0x9fff) || (ch >= 0xac00 && ch <= 0xd7af) { return ui.FACE_USER + 8 }
+    if ch >= 0x1f000 && ch <= 0x1faff { return ui.FACE_USER + 9 }
+    normal
+}
+
+pub fn next_run(text: str, start: u64, end: u64, face: u8) -> u64 {
+    let at = start
+    while at < end {
+        if at > start && script_face(std.text.decode_char(text, at).c, face) != script_face(std.text.decode_char(text,start).c,face) { break }
+        at = std.text.next_grapheme(text,at)
+    }
+    std.num.min(at,end)
+}
+
+pub fn translate(s: App, key: str) -> str {
+    s.labels.get_str(key) ?? key.clone()
+}
+
+pub fn language(mut s: App, assets: str) needs { std.sys.Env, std.sys.Fs } {
+    let locale = std.sys.Env.var("BLOODMARK_LANG") ?? std.sys.Env.var("LANG") ?? "en"
+    let root = std.path.join(assets,"locales")
+    for code in ["en",locale.clone()] {
+        if !valid_id(code) || code.len() > 10 { continue }
+        let .Some(raw) = theme_file(std.path.join(root,"$code.json")) else { continue }
+        if (try std.json.decode<Map<str,str>>(raw)) is .Ok(labels) { merge(mut s.labels,labels) }
+        if locale == "en" { break }
+    }
+}

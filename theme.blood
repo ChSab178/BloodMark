@@ -1,6 +1,5 @@
 namespace bloodmark
 
-@derive(Copy)
 pub struct Theme {
     page: ui.Color
     side: ui.Color
@@ -125,7 +124,7 @@ pub fn resolve_colors(light: bool, m: Map<str,str>) -> Theme {
     t.table = color(m, "preview.tableBackground", t.code_bg)
     t.link = color(m, "preview.link", t.url)
     t.current = color(m, "editor.currentLine", ui.Color.mix_srgb(t.editor, t.hover, 0.22))
-    t
+    move t
 }
 
 pub fn fixed(n: f32) -> ui.Sizing { .Fixed { pt: n } }

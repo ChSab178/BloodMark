@@ -20,3 +20,8 @@ try {
 } finally { Pop-Location }
 Copy-Item -Recurse -Force assets,licenses -Destination $target
 Compress-Archive -Force "$target/*" 'build/Bloodmark-windows-x86_64.zip'
+$iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+if (Test-Path $iscc) {
+    & $iscc packaging/windows.iss
+    if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+}

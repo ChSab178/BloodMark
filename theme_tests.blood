@@ -64,3 +64,87 @@ test "syntax markers are independent and UTF8 safe" {
     assert tags[tags.len()-1] == 4
     assert highlight("1. note")[1] == 6
 }
+
+test "modal keyboard routes are reachable through the veil" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App {}
+            let scene = ui.Scene.open<Msg>(4096, 1122.0, 701.0)
+            let sh = ui.FakeShell {}
+            let events: Vec<ui.Input> = [
+                .Key { key: .Char { ch: ',' }, mods: ui.Mods { cmd: true } },
+                .Key { key: .Down }, .Key { key: .Escape }
+            ]
+            for i in 0..events.len() {
+                let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                scene.input_with(mut s, events[i].clone(), { app, mut v => draw(1, app, mut v) }, { mut app, move msg, move c =>
+                    update(mut app, move msg, mut c)
+                    move c
+                })
+                if i == 0 { assert s.panel == "Settings" }
+                if i == 1 { assert s.index == 1 }
+                if i == 2 { assert s.panel == "" }
+            }
+            assert s.panel == ""
+        }
+    }
+}
+
+test "grapheme deletion covers multiple scripts and joiners" {
+    for cluster in ["👩‍💻","é","क","日","한","عَ","ñ","Ж","あ","ব"] {
+        let d = document("", "A${cluster}B")
+        d.select(1)
+        navigate(mut d,.Right,false, Settings {})
+        assert d.caret == 1 + cluster.len()
+        navigate(mut d,.Backspace,false, Settings {})
+        assert d.body.text() == "AB"
+        d.edit(.Undo)
+        assert d.body.text() == "A${cluster}B"
+    }
+    assert translate(App {},"Search") == "Search"
+}
+
+test "theme browser cancels preview and retains selection" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App {}
+            let c = ui.Cmds.new<Msg>()
+            s.themes.list.push(Palette { id:"bloodmark.dark",title:"Dark",light:false })
+            s.themes.list.push(Palette { id:"bloodmark.light",title:"Light",light:true })
+            s.doc.insert("draft")
+            s.doc.select(2,true)
+            for _ in 0..100 {
+                update(mut s,.Do("Preferences: Color Theme"),mut c)
+                update(mut s,.Do("Down"),mut c)
+                assert s.themes.light
+                update(mut s,.Do("Escape"),mut c)
+                assert !s.themes.light
+                assert s.doc.selected() == "aft"
+            }
+            s.doc.edit(.Undo)
+            assert s.doc.body.len() == 0
+        }
+    }
+}
+
+test "exclusive create durable replacement and late conflict" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("Résumé 日本語.md")?
+        assert create(path,"")
+        assert read(path) is .Some(data) && data == ""
+        assert publish(path,"new",.Some(""))
+        assert !publish(path,"stale",.Some(""))
+        assert read(path) is .Some(data) && data == "new"
+        if std.os.linux() {
+            let st = std.sys.Fs.stat(path)?
+            assert (st.mode & 63) == 0
+            let sym = tmp.join("link.md")?
+            std.sys.Fs.symlink(path,sym)?
+            assert read(sym) is .None
+            assert !atomic(sym,"changed")
+            assert read(path) is .Some(data) && data == "new"
+        }
+    }
+}

@@ -31,8 +31,9 @@ pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
     let height = std.num.max(200.0, v.height() - 190.0)
     v.col("veil", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { top: 76.0 }, style: veil }) { mut v =>
         v.col("panel", ui.Box { w: fixed(460.0), style: card, gap: 10.0, pad: ui.Insets.all(16.0) }) { mut v =>
+            shortcuts(mut v,s)
             v.row("title", ui.Box { align: .Center }) { mut v =>
-                label(mut v, "title", action, t.ink, 18.0, ui.FACE_SEMIBOLD)
+                label(mut v, "title", translate(s,action), t.ink, 18.0, ui.FACE_SEMIBOLD)
                 gap(mut v)
                 v.button_styled("close", "Esc", clickable(mut v, t, t.side), .Do("Escape"))
             }
@@ -41,6 +42,10 @@ pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
             if action == "Themes" || action == "Commands" || action == "Quick open" || action == "Search workspace" || path || find {
                 if path { label(mut v, "path", if action == "Edit overrides" { "JSON color overrides" } else { "Local path" }, t.muted, 13.0) }
                 v.field("query", action, s.query, field, { move value => .Query(move value) })
+                v.on_key(.Down, ui.Mods {}, .Do("Down"))
+                v.on_key(.Up, ui.Mods {}, .Do("Up"))
+                v.on_key(.Enter, ui.Mods {}, .Do("Accept"))
+                v.on_key(.Escape, ui.Mods {}, .Do("Escape"))
             }
             if action == "Replace" { v.field("replace", "Replacement", s.replacement, field, { move value => .Replacement(move value) }) }
             if find {
@@ -69,7 +74,7 @@ pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
             } else {
                 if action == "Confirm link" { label(mut v, "url", s.query, t.ink) }
                 let items = choices(s)
-                if items.len() == 0 { label(mut v, "empty", if !s.pending.is_empty() { "Searching…" } else { "No results" }, t.muted) }
+                if items.len() == 0 { label(mut v, "empty", if !s.pending.is_empty() { "Searching…" } else { translate(s,"No results") }, t.muted) }
                 let start = s.index - std.num.min(6, s.index)
                 let rows = std.num.min(items.len() - std.num.min(start, items.len()), (height / 35.0).to_u64())
                 for i in start..start + rows {
