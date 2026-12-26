@@ -1,0 +1,5 @@
+vendor/blood-0.0.23-src.tar.gz: OK
+ok: check
+bloodmark.Piece: advice lint[unmarked_copy] (bloodmark.Piece): `struct` holds only values that copy, and is not declared `@derive(Copy)` | fix: add `@derive(Copy)` if copying is intended; to keep it move-only, use `linear struct` (must be consumed) or list `bloodmark.Piece` under `"affine"` in `blood-lint.json`
+app/storage.blood:210:9: advice lint[manual_for_else] (bloodmark.visit): manual search loop sets `found` and breaks; use `for ... else` | fix: write `let found = for ... { ... break true } else { false }`
+Upstream dependency advisories omitted.

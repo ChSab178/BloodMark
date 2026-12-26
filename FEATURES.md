@@ -1,0 +1,29 @@
+# Feature checklist
+
+[Testing](TESTING.md) records which paths were exercised. A check here means code exists, with scope as described.
+
+- [x] One Blood native UI codebase, minimum and initial window sizing, dark and paper themes, local fonts, outline drawing, source/split/preview modes and focus layout.
+- [x] File tree, nested directories, recently accessed files, favorites, workspace search, quick open, active document menu, history and multiple buffers.
+- [x] UTF-8 document model, selection, insertion, deletion, keyboard and pointer navigation, clipboard adapter, undo, redo, line numbers, wrapping, bracket pairs, simple indentation, fence and list continuation.
+- [x] GFM parsing, source-linked task toggles, clickable links with confirmation, bold/italic/inline code spans, headings, lists, quote bars, code text and copy action.
+- [x] Native file picker adapters, open, new, save, Save as, Save all for named buffers, rename/move, duplicate, reveal folder, conflict refusal, session recovery and autosave.
+- [x] Find, previous/next, case and whole word filters, selection scope, replace one and undoable replace-all.
+- [x] Export to HTML, plain text and Markdown, or copy to clipboard.
+- [x] Settings for theme, wrapping, line numbers, automatic pairs, list continuation, source-driven scroll sync, tab width, autosave delay and font sizes.
+- [ ] Full reference comparison, native platform testing, release packaging, performance qualification, accessibility and outstanding product features in [Known limitations](KNOWN_LIMITATIONS.md).
+
+## Keyboard map
+
+Use Ctrl on Linux and Windows, Command on macOS. Escape dismisses panels or exits focus mode.
+
+| Modifier | Keys and actions |
+| --- | --- |
+| Ctrl | N new, O open, S save, W close, Z undo, Y redo |
+| Ctrl | A select all, C copy, X cut, V paste, B bold, I italic |
+| Ctrl | 1 source, 2 split, 3 preview, K quick open, F find, H replace |
+| Ctrl | comma settings, equals larger, minus smaller, 0 reset |
+| Ctrl+Shift | O folder, S Save as, Z redo, P commands, F workspace search |
+| Ctrl+Shift | B sidebar, L link, C fence, E export, plus larger |
+| None | F11 fullscreen, arrow keys and Enter for panel choices |
+
+The filename opens inactive documents. Right-click a file to activate it and open its actions. Use Commands to favorite the active file. The Settings rows toggle or cycle their values. Autosave 0 means disabled.

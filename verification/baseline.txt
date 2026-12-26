@@ -1,0 +1,10 @@
+vendor/blood-0.0.23-src.tar.gz: OK
+query-v2 test scope=workspace
+bloodmark.large document (depth 0, Direct) native
+  pass cases=1
+app/tests.blood:146: Load 59345278 ns, edit 45690555 ns
+
+ok listed=0 picked=16 executed=16 passed=16 failed=0 skipped=0 refused=0
+vendor/blood-0.0.23-src.tar.gz: OK
+ok: built bloodmark.main -> bloodmark
+build/linux-x86_64/bloodmark

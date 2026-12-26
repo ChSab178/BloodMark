@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+root=$(cd "$(dirname "$0")/../build/deps/wgpu" && pwd)
+exec "${CLANG:-clang}" -DUI_LINUX_HAS_WGPU=1 -I"$root/include" -L"$root/lib" '-Wl,-rpath,$ORIGIN/lib' "$@"

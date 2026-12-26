@@ -1,0 +1,100 @@
+namespace bloodmark
+
+priv fn dataset(n: u64, mixed: bool) -> str {
+    let text = ""
+    let lines = ["# Chapter", "", "English اردو français 日本語", "", "- a", "  - b", "", "| title |", "| --- |", "| x |", "", "```blood", "let x = 42", "```", "", "👍🏽 हिन्दी বাংলা", ""]
+    for i in 0..n {
+        text.push(if mixed { lines[i % 17].clone() } else { "Words in **English** and اردو." })
+        text.push("\n")
+    }
+    move text
+}
+
+priv fn record(op: str, ns: u64, alloc: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let elapsed = std.perf.now_ns() - ns
+    let calls = std.perf.heap_allocs() - alloc
+    std.sys.Stdio.write_out("$op,$elapsed,$calls\n")?
+}
+
+pub fn benchmark() needs { std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let n = std.num.parse_u64(std.sys.Env.arg(0) ?? "") ?? 10000
+    let k = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 20
+    let data = std.sys.Env.arg(2) ?? "plain"
+    let text = dataset(if data == "bytes" { 0 } else { n }, data == "mixed")
+    if data == "bytes" {
+        text = ""
+        let chunk = dataset(100, false)
+        while text.len() < n { text.push(chunk) }
+        text = text[0..text.floor_char_boundary(n)].clone()
+    }
+    std.sys.Stdio.write_out("bytes,${text.len()},0\n")?
+    let tmp = std.r#test.TempDir.new()?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let path = std.path.join(tmp.path(), "notes.md")
+    let paste = dataset(100, true)
+    for i in 0..k {
+        let start = std.perf.now_ns()
+        let alloc = std.perf.heap_allocs()
+        let d = document("", text)
+        record("load", start, alloc)?
+        for pos in ["first", "middle", "last"] {
+            d.select(if pos == "first" { 0 } else if pos == "middle" { text.len()/2 } else { text.len() })
+            let t = std.perf.now_ns()
+            let a = std.perf.heap_allocs()
+            d.insert("A")
+            record(pos, t, a)?
+        }
+        let t = std.perf.now_ns()
+        let a = std.perf.heap_allocs()
+        d.edit(.Undo)
+        record("undo", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        d.edit(.Redo)
+        record("redo", t, a)?
+        if i >= 5 { continue }
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let words = count_words(text)
+        if words > text.len() { return }
+        record("words", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let blocks = render(text)
+        if blocks.len() > text.len() { return }
+        record("preview", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let raw = d.body.to_str()
+        if raw.len() < text.len() { return }
+        record("copy", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let rev = d.body.rev()
+        let _ = d.body.apply(rev, .Replace { selection: ui.doc.Selection {}, text: "b" })
+        record("mutation_history", t, a)?
+        d = document("", text)
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        let _ = d.find_next("English", false)
+        record("search", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        d.replace_all("English", "Eng")
+        record("replace", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        d.insert(paste)
+        record("paste", t, a)?
+        d.anchor = 0
+        d.caret = d.body.len()/2
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        d.insert("")
+        record("delete", t, a)?
+        t = std.perf.now_ns()
+        a = std.perf.heap_allocs()
+        if !atomic(path, text) { return }
+        record("atomic_write", t, a)?
+    }
+}

@@ -1,0 +1,84 @@
+namespace bloodmark
+
+pub fn shortcuts(mut v: ui.View<Msg>, s: App) {
+    v.key(.Escape, ui.Mods {}, .Do("Escape"))
+    if s.panel != "" {
+        v.key(.Enter, ui.Mods {}, .Do("Accept"))
+        v.key(.Up, ui.Mods {}, .Do("Up"))
+        v.key(.Down, ui.Mods {}, .Do("Down"))
+        return
+    }
+    let bindings: Vec<(u32, str)> = [('n',"New"),('o',"Open"),('s',"Save"),('w',"Close"),('z',"Undo"),
+        ('y',"Redo"),('b',"Bold"),('i',"Italic"),('k',"Quick open"),('f',"Find"),('h',"Replace"),
+        (',',"Settings"),('1',"Source"),('2',"Split"),('3',"Preview"),('a',"Select all"),
+        ('c',"Copy"),('v',"Paste"),('x',"Cut"),('=',"Larger"),('-',"Smaller"),('0',"Reset size")]
+    for (ch, action) in bindings {
+        v.key(.Char { ch }, ui.Mods { cmd: true }, .Do(action.clone()))
+    }
+    let shifted: Vec<(u32, str)> = [('f',"Search workspace"),('o',"Open folder"),('s',"Save as"),('z',"Redo"),('p',"Commands"),
+        ('b',"Sidebar"),('l',"Insert link"),('c',"Code block"),('e',"Export"),('+',"Larger")]
+    for (ch, action) in shifted {
+        v.key(.Char { ch }, ui.Mods { cmd: true, shift: true }, .Do(action.clone()))
+    }
+    v.key(.F { n: 11 }, ui.Mods {}, .Do("Fullscreen"))
+}
+
+pub fn overlay(mut v: ui.View<Msg>, s: App, t: Theme) {
+    let veil = v.style(ui.Style { bg: .Some(rgb(0x101013).with_alpha(0.35)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(t.side), radius: 8.0, border: .Some(t.edge), border_w: 1.0, clip_children: true })
+    let field = ui.FieldSpec { style: v.style(ui.Style { bg: .Some(t.page), color: .Some(t.ink), caret_ink: .Some(t.syntax), radius: 5.0, pad: ui.Insets.xy(8.0, 4.0) }) }
+    let action = s.panel.clone()
+    let height = std.num.max(200.0, v.height() - 190.0)
+    v.col("veil", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { top: 76.0 }, style: veil }) { mut v =>
+        v.col("panel", ui.Box { w: fixed(460.0), style: card, gap: 10.0, pad: ui.Insets.all(16.0) }) { mut v =>
+            v.row("title", ui.Box { align: .Center }) { mut v =>
+                label(mut v, "title", action, t.ink, 18.0, ui.FACE_SEMIBOLD)
+                gap(mut v)
+                v.button_styled("close", "Esc", clickable(mut v, t, t.side), .Do("Escape"))
+            }
+            let path = action == "Rename or move" || action == "Duplicate" || action == "Open" || action == "Open folder" || action == "Save as" || action == "New folder" || action.starts_with("Export ")
+            let find = action == "Find" || action == "Replace"
+            if action == "Commands" || action == "Quick open" || action == "Search workspace" || path || find {
+                if path { label(mut v, "path", "Local path", t.muted, 13.0) }
+                v.field("query", action, s.query, field, { move value => .Query(move value) })
+            }
+            if action == "Replace" { v.field("replace", "Replacement", s.replacement, field, { move value => .Replacement(move value) }) }
+            if find {
+                v.row("options", ui.Box { gap: 6.0 }) { mut v =>
+                    for (key, active) in [("Match case", s.search.exact), ("Whole word", s.search.whole), ("Selection", s.search.selection)] {
+                        if key != "Selection" || s.search.scope.hi > s.search.scope.lo {
+                            v.button_styled(key, key, clickable(mut v, t, if active { t.selection } else { t.hover }, 13.0), .Do(key.clone()))
+                        }
+                    }
+                }
+                v.row("controls", ui.Box { gap: 6.0 }) { mut v =>
+                    for cmd in ["Previous", "Next", "Replace one", "Replace all"] {
+                        if action == "Replace" || !cmd.starts_with("Replace") {
+                            v.button_styled(cmd, cmd, clickable(mut v, t, t.hover, 13.0), .Do(cmd.clone()))
+                        }
+                    }
+                }
+                if s.query != "" { label(mut v, "matches", "${matches(s.doc.body.to_str(), s.query, s.search).len()} matches", t.muted) }
+            } else if path {
+                v.button_styled("accept", "Continue", clickable(mut v, t, t.selection), .Do("Accept"))
+                if s.doc.status != "" { label(mut v, "status", s.doc.status, t.syntax, 13.0) }
+            } else if action == "About" {
+                logo(mut v, t)
+                label(mut v, "name", "Bloodmark 0.1.0", t.ink, 20.0, ui.FACE_BOLD)
+                label(mut v, "license", "Blood 0.0.23  ·  pkg/ui and md  ·  MIT", t.muted)
+            } else {
+                if action == "Confirm link" { label(mut v, "url", s.query, t.ink) }
+                let items = choices(s)
+                if items.len() == 0 { label(mut v, "empty", if !s.pending.is_empty() { "Searching…" } else { "No results" }, t.muted) }
+                let start = s.index - std.num.min(6, s.index)
+                let rows = std.num.min(items.len() - std.num.min(start, items.len()), (height / 35.0).to_u64())
+                for i in start..start + rows {
+                    let bg = if s.index == i { t.picked } else { t.side }
+                    v.button_box("item$i", items[i], .Fill, fixed(25.0), clickable(mut v, t, bg, 14.0), if action == "Documents" { Msg.Switch(i) } else { Msg.Do(items[i].clone()) })
+                }
+            }
+            if s.warning != "" { label(mut v, "warning", s.warning, t.syntax, 13.0) }
+        }
+        v.describe_dialog()
+    }
+}

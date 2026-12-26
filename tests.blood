@@ -1,0 +1,302 @@
+namespace bloodmark
+
+test "GFM tasks keep original byte position and support history" {
+    let d = document("", "# Quiet\n\n- [x] test\n- [ ] second\n")
+    assert d.blocks.len() == 3
+    assert d.blocks[1].task == 12
+    let pos = d.blocks[2].task
+    d.toggle(pos)
+    assert d.body.text().contains("[x] second")
+    d.edit(.Undo)
+    assert !d.dirty()
+    d.edit(.Redo)
+    assert d.dirty()
+}
+
+test "search and replacement preserve utf8" {
+    let d = document("", "اردو hello 🧡 hello")
+    assert d.words == 3
+    assert d.find_next("hello", false)
+    assert d.selected() == "hello"
+    d.replace_all("hello", "world")
+    assert d.body.text() == "اردو world 🧡 world"
+    d.edit(.Undo)
+    assert !d.dirty()
+}
+
+test "session codec" {
+    let app = App {}
+    app.doc.insert("Unsaved")
+    app.prefs.light = true
+    let s = Session { prefs: app.prefs.clone(), docs: [snapshot(app.doc)] }
+    let restored = std.json.decode<Session>(std.json.encode(s))?
+    assert restored.prefs.light
+    assert restored.docs[0].draft is .Some(t) && t == "Unsaved"
+}
+
+test "split layout and theme geometry headless" {
+    let s = App {}
+    s.doc = document("Essays/The quiet hours.md", "# The quiet hours\n\nBefore the city wakes, I keep a\nlittle time for **writing**.\n\n## A morning ritual\n\n- [x] Leave the phone in another room\n- [ ] Write one page before opening\n  email\n\n> Start small. Stay curious.\n\n## Notes\n\nA blank page is an invitation.")
+    s.prefs.root = "Essays"
+    s.files.push(Entry { path: s.doc.path.clone() })
+    s.prefs.favorites.push(s.doc.path.clone())
+    for mode in ["Split", "Source", "Preview"] {
+        s.prefs.mode = mode.clone()
+        for light in [true, false] {
+            s.prefs.light = light
+            let scene = ui.Scene.open<Msg>(4096, 1122.0, 701.0)
+            let sh = ui.FakeShell {}
+            let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+            assert scene.node_count() > 40
+            if mode == "Split" && !light {
+                assert ui.lint_layout(scene, ui.LayoutLintConfig {}).is_empty()
+            }
+            let root = ui.key("app").child("layout")
+            assert scene.rect_of(root.child("sidebar")) is .Some(r) && r.w == 252.0
+            assert scene.rect_of(root.child("main").child("header")) is .Some(h) && h.h == 60.0
+            if mode == "Split" {
+                let panes = root.child("main").child("panes")
+                assert scene.rect_of(panes.child("Markdown")) is .Some(r) && r.w == 430.0
+                assert scene.rect_of(panes.child("Live preview")) is .Some(r) && r.w == 430.0
+            }
+        }
+    }
+}
+
+test "path safety and session" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("bloodmark")?
+        let path = std.path.join(tmp.path(), "my file.md")
+        let d = document("", "line one\r\n")
+        d.insert("here ")
+        assert save(mut d, path)
+        assert read(path) is .Some(text) && text == "here line one\r\n"
+        d.insert("mine")
+        assert atomic(path, "theirs")
+        assert !save(mut d, path)
+        assert d.dirty()
+        let a = App { doc: move d, session: std.path.join(tmp.path(), "session.json") }
+        persist(mut a)
+        let b = App {}
+        load_session(mut b, a.session)
+        assert b.doc.dirty()
+        assert b.doc.body.text() == a.doc.body.text()
+        assert !save(mut b.doc, path)
+        assert read(path) is .Some(t) && t == "theirs"
+        std.r#test.TempDir.close(move tmp)?
+    }
+}
+
+test "real input capture and shortcuts" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App {}
+            let scene = ui.Scene.open<Msg>(4096, 1122.0, 701.0)
+            let sh = ui.FakeShell {}
+            let events: Vec<ui.Input> = [
+                .Down { x: 330.0, y: 141.0 }, .Up { x: 330.0, y: 141.0 },
+                .Commit { text: "Hello" }, .Key { key: .Enter }, .Commit { text: "دنیا" },
+                .Key { key: .Char { ch: '3' }, mods: ui.Mods { cmd: true } }
+            ]
+            for e in events {
+                let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                scene.input_with(mut s, e, { app, mut v => draw(1, app, mut v) }, { mut app, move msg, move c =>
+                    update(mut app, move msg, mut c)
+                    move c
+                })
+            }
+            assert s.doc.body.text() == "Hello\nدنیا"
+            assert s.prefs.mode == "Preview"
+        }
+    }
+}
+
+test "format and list continuation" {
+    let d = document("", "- [x] read")
+    d.select(d.body.len())
+    d.newline(true)
+    assert d.body.text() == "- [x] read\n- [ ] "
+    d.newline(true)
+    assert d.body.text() == "- [x] read\n"
+    d.anchor = 6
+    d.caret = 10
+    d.wrap("**", "**")
+    assert d.selected() == "read"
+    assert syntax("**read**", 4)
+    assert !syntax("read", 0)
+}
+
+test "safe export" {
+    let html = export_html("# Title\n\n<script>alert(1)</script>\n\n[bad](javascript:evil)")
+    assert !html.contains("<script>")
+    assert !html.contains("href=\"javascript:")
+    assert html.contains("<h1")
+}
+
+test "large document" {
+    let text = ""
+    for _ in 0..10000 { text.push("Words in **English** and اردو.\n") }
+    let before = std.perf.now_ns()
+    let d = document("", text)
+    let loaded = std.perf.now_ns()
+    d.insert("X")
+    let edited = std.perf.now_ns()
+    assert d.starts.len() == 10001
+    assert d.words == 50000
+    let _ = dbg("Load ${loaded - before} ns, edit ${edited - loaded} ns")
+}
+
+test "wrap keeps UTF-8 graphemes and line identity" {
+    let d = document("", "one two three four five six 😀 اردو seven eight nine\nnext")
+    let visible = rows(d, Settings {}, 180.0, 50)
+    assert visible.len() > 2
+    assert visible[0].line == 0
+    assert visible[1].line == 0
+    for row in visible {
+        assert d.body.text().is_char_boundary(row.start)
+        assert d.body.text().is_char_boundary(row.end)
+        assert row.end >= row.start
+    }
+    assert visible[visible.len()-1].line == 1
+}
+
+test "nested workspace search, switch, move and reload" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let nested = tmp.join("sub")?
+        std.sys.Fs.make_dir_all(nested)?
+        let a = std.path.join(nested, "first note.md")
+        let b = tmp.join("next.txt")?
+        let c = tmp.join("new name.markdown")?
+        assert create(a, "first needle")
+        assert !create(a, "must not replace")
+        assert create(b, "other")
+        let s = App {}
+        s.prefs.root = tmp.path().clone()
+        s.prefs.expanded.push(nested.clone())
+        refresh(mut s)
+        assert s.files.len() == 3
+        let cmds = ui.Cmds.new<Msg>()
+        s.panel = "Search workspace"
+        s.query = "needle"
+        start_search(mut s, mut cmds)
+        for _ in 0..5 { search_step(mut s, 1, mut cmds) }
+        assert s.results.len() == 1
+        assert s.results[0] == a
+        visit(mut s, a)
+        s.doc.insert("draft ")
+        visit(mut s, b)
+        visit(mut s, a)
+        assert s.doc.body.text() == "draft first needle"
+        toggle(mut s.prefs.favorites, a)
+        rename_document(mut s, c)
+        assert s.doc.path == c
+        assert s.prefs.favorites.contains(c)
+        assert save(mut s.doc, c)
+        assert read(c) is .Some(text) && text.starts_with("draft")
+        std.sys.Fs.remove(c)?
+        s.doc.insert("unsaved")
+        assert !save(mut s.doc, c)
+        assert s.doc.dirty()
+    }
+}
+
+test "stale autosaves are rejected" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let tmp = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+            let file = tmp.join("draft.md")?
+            assert create(file, "hello")
+            let s = App {}
+            visit(mut s, file)
+            let c = ui.Cmds.new<Msg>()
+            update(mut s, .Do("Bold"), mut c)
+            update(mut s, .Do("Toggle theme"), mut c)
+            assert s.prefs.light && s.doc.dirty()
+            update(mut s, .Autosave(0), mut c)
+            assert s.doc.dirty()
+            let generation = s.generation
+            update(mut s, .Autosave(generation), mut c)
+            assert !s.doc.dirty()
+            assert read(file) is .Some(text) && text == "****hello"
+        }
+    }
+}
+
+test "headless panels and focus layout" {
+    let s = App {}
+    for panel_name in ["Settings", "Commands", "Replace", "Export", "Files", "About", "Quick open", ""] {
+        s.panel = panel_name.clone()
+        s.focus = s.panel == ""
+        let scene = ui.Scene.open<Msg>(4096, 800.0, 520.0)
+        let sh = ui.FakeShell {}
+        let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+        let root = ui.key("app")
+        if s.focus {
+            assert scene.rect_of(root.child("layout").child("sidebar")) is .None
+        } else {
+            assert scene.rect_of(root.child("veil").child("panel")) is .Some(r) && r.w == 460.0
+        }
+    }
+}
+
+test "case, word boundaries and selection replace as one edit" {
+    let d = document("", "Red red reddish red")
+    let opts = Search { exact: false, whole: true, selection: true, scope: Range { lo: 0, hi: 15 } }
+    assert matches(d.body.to_str(), "red", opts).len() == 2
+    d.replace_all("red", "r", opts)
+    assert d.body.text() == "r r reddish red"
+    d.edit(.Undo)
+    assert !d.dirty()
+}
+
+test "headless toolbar clicks and preview action" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App { doc: document("", "- [ ] Demo") }
+            let scene = ui.Scene.open<Msg>(4096, 1122.0, 701.0)
+            let sh = ui.FakeShell {}
+            let root = ui.key("app").child("layout")
+            let header = root.child("main").child("header")
+            let panes = root.child("main").child("panes")
+            let task = panes.child("Live preview").child("preview0").child("block0").child("body").child("inset").child("task")
+            for id in [task, header.child("Source"), header.child("Preview"), header.child("Split"), root.child("sidebar").child("tools").child("Toggle theme")] {
+                let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                assert scene.rect_of(id) is .Some(_)
+                let r = scene.rect_of(id) ?? ui.Rect.zero()
+                let x = r.x + r.w / 2.0
+                let y = r.y + r.h / 2.0
+                let events: Vec<ui.Input> = [.Down { x, y }, .Up { x, y }]
+                for event in events {
+                    scene.input_with(mut s, event, { app, mut v => draw(1, app, mut v) }, { mut app, move msg, move c =>
+                        update(mut app, move msg, mut c)
+                        move c
+                    })
+                    let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                }
+                if id == header.child("Source") { assert s.prefs.mode == "Source" }
+                if id == header.child("Preview") { assert s.prefs.mode == "Preview" }
+            }
+            assert s.prefs.light
+            assert s.prefs.mode == "Split"
+            assert s.doc.body.text() == "- [x] Demo"
+        }
+    }
+}
+
+test "fences, long lines, empty files and malformed markdown" {
+    let d = document("", "")
+    assert d.words == 0 && d.starts.len() == 1
+    d.insert("```blood")
+    d.newline(true)
+    assert d.body.text() == "```blood\n\n```"
+    assert d.caret == 9
+    let raw = "[x](javascript:alert(1) **unclosed\n"
+    for _ in 0..10000 { raw.push("long") }
+    let big = document("", raw)
+    assert big.starts.len() == 2
+    let visible = rows(big, Settings {}, 300.0, 24)
+    assert visible.len() == 24
+}

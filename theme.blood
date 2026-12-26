@@ -1,0 +1,181 @@
+namespace bloodmark
+
+pub struct Theme {
+    page: ui.Color
+    side: ui.Color
+    head: ui.Color
+    ink: ui.Color
+    muted: ui.Color
+    edge: ui.Color
+    hover: ui.Color
+    picked: ui.Color
+    accent: ui.Color
+    selection: ui.Color
+    syntax: ui.Color
+}
+
+pub fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
+
+pub fn theme(light: bool) -> Theme {
+    if light {
+        return Theme {
+            page: rgb(0xfcf9f5), side: rgb(0xf0ebe5), head: rgb(0xf7f3ee)
+            ink: rgb(0x191815), muted: rgb(0x68625c), edge: rgb(0xdad4cc)
+            hover: rgb(0xeae4dd), picked: rgb(0xded6cd), accent: rgb(0xd93616)
+            selection: rgb(0xf7d5c9), syntax: rgb(0xc93414)
+        }
+    }
+    Theme {
+        page: rgb(0x101013), side: rgb(0x18181b), head: rgb(0x121215)
+        ink: rgb(0xf4f0e9), muted: rgb(0xaaa7a2), edge: rgb(0x303034)
+        hover: rgb(0x27272b), picked: rgb(0x303033), accent: rgb(0xe84422)
+        selection: rgb(0x573029), syntax: rgb(0xff7148)
+    }
+}
+
+pub fn fixed(n: f32) -> ui.Sizing { .Fixed { pt: n } }
+
+pub fn surface(mut v: ui.View<Msg>, bg: ui.Color) -> ui.StyleId {
+    v.style(ui.Style { bg: .Some(bg), clip_children: true })
+}
+
+pub fn clickable(mut v: ui.View<Msg>, t: Theme, bg: ui.Color, size: f32 = 15.0) -> ui.StyleId {
+    v.style(ui.Style {
+        radius: 6.0, bg: .Some(bg), hover_bg: .Some(t.hover), pressed_bg: .Some(t.selection)
+        font: ui.Font.sized(size, ui.FACE_MEDIUM), color: .Some(t.ink), clip_children: true
+    })
+}
+
+pub fn label(mut v: ui.View<Msg>, key: str, text: str, color: ui.Color, size: f32 = 15.0, face: u8 = 0) {
+    v.text(key, text, v.style(ui.Style { color: .Some(color), font: ui.Font.sized(size, face) }))
+}
+
+pub fn gap(mut v: ui.View<Msg>) { v.rect("space", ui.Box { w: .Fill, h: fixed(1.0) }) }
+
+pub fn divider(mut v: ui.View<Msg>, t: Theme, key: str) {
+    v.rect(key, ui.Box { h: fixed(1.0), style: surface(mut v, t.edge) })
+}
+
+pub fn stroke(mut c: ui.canvas.Ctx, ink: ui.Color, x: f32, y: f32, a: f32, b: f32) {
+    c.line(ui.canvas.Pt { x, y }, ui.canvas.Pt { x: a, y: b }, ui.canvas.StrokeStyle { width: 1.55, ink })
+}
+
+pub fn logo(mut v: ui.View<Msg>, t: Theme) {
+    v.canvas_static("drop", ui.Size { w: 28.0, h: 40.0 }) { mut c =>
+        let top = ui.canvas.Pt { x: 14.0, y: 1.0 }
+        let center = ui.canvas.Pt { x: 14.0, y: 26.0 }
+        c.tri_solid(top, ui.canvas.Pt { x: 3.0, y: 21.0 }, ui.canvas.Pt { x: 25.0, y: 21.0 }, t.accent, 0)
+        c.ring(center, 6.0, 0.0, 6.28, 1.0, ui.canvas.StrokeStyle { ink: t.accent, width: 12.0 })
+        let left = ui.canvas.Pt { x: 9.5, y: 26.0 }
+        let right = ui.canvas.Pt { x: 18.5, y: 26.0 }
+        c.tri_solid(left, right, ui.canvas.Pt { x: 14.0, y: 18.0 }, t.side, 0)
+        c.tri_solid(left, right, ui.canvas.Pt { x: 14.0, y: 32.0 }, t.side, 0)
+        stroke(mut c, t.side, 14.0, 30.0, 14.0, 39.0)
+    }
+}
+
+pub fn icon(mut v: ui.View<Msg>, key: str, kind: str, ink: ui.Color) {
+    v.canvas_static(key, ui.Size { w: 22.0, h: 22.0 }) { mut c =>
+        let pen = ui.canvas.StrokeStyle { width: 1.5, ink }
+        let middle = ui.canvas.Pt { x: 11.0, y: 11.0 }
+        if kind == "Quick open" { c.arc(ui.canvas.Pt { x: 9.0, y: 9.0 }, 6.5, 0.0, 6.28, pen) }
+        if kind == "Recent" || kind == "Settings" || kind == "Toggle theme" { c.arc(middle, 8.0, 0.0, 6.28, pen) }
+        if kind == "Settings" || kind == "Preview" { c.arc(middle, 3.0, 0.0, 6.28, pen) }
+        if kind == "Commands" {
+            for i in 0..3 { c.arc(ui.canvas.Pt { x: 4.0 + i.to_f32() * 7.0, y: 11.0 }, 1.0, 0.0, 6.28, pen) }
+        }
+        if kind == "Quick open" {
+            path(mut c, ink, [14.0, 14.0, 20.0, 20.0])
+        }
+        if kind == "Recent" {
+            path(mut c, ink, [11.0, 5.0, 11.0, 11.0, 16.0, 13.0])
+        }
+        if kind == "Settings" {
+            path(mut c, ink, [11.0, 0.0, 11.0, 4.0])
+            path(mut c, ink, [11.0, 18.0, 11.0, 22.0])
+            path(mut c, ink, [0.0, 11.0, 4.0, 11.0])
+            path(mut c, ink, [18.0, 11.0, 22.0, 11.0])
+            path(mut c, ink, [3.0, 3.0, 6.0, 6.0])
+            path(mut c, ink, [16.0, 16.0, 19.0, 19.0])
+            path(mut c, ink, [3.0, 19.0, 6.0, 16.0])
+            path(mut c, ink, [16.0, 6.0, 19.0, 3.0])
+        }
+        if kind == "Toggle theme" {
+            path(mut c, ink, [12.0, 3.0, 9.0, 7.0, 9.0, 12.0, 12.0, 15.0, 18.0, 16.0])
+        }
+        if kind == "Sidebar" {
+            path(mut c, ink, [2.0, 5.0, 20.0, 5.0])
+            path(mut c, ink, [2.0, 11.0, 20.0, 11.0])
+            path(mut c, ink, [2.0, 17.0, 20.0, 17.0])
+        }
+        if kind == "Back" {
+            path(mut c, ink, [14.0, 5.0, 8.0, 11.0, 14.0, 17.0])
+        }
+        if kind == "Forward" {
+            path(mut c, ink, [8.0, 5.0, 14.0, 11.0, 8.0, 17.0])
+        }
+        if kind == "Files" {
+            path(mut c, ink, [4.0, 11.0, 18.0, 11.0])
+            path(mut c, ink, [11.0, 4.0, 11.0, 18.0])
+        }
+        if kind == "New" {
+            path(mut c, ink, [12.0, 4.0, 3.0, 4.0, 3.0, 19.0, 18.0, 19.0, 18.0, 11.0])
+            path(mut c, ink, [8.0, 15.0, 9.0, 11.0, 18.0, 2.0, 21.0, 5.0, 12.0, 14.0, 8.0, 15.0])
+        }
+        if kind == "Source" {
+            path(mut c, ink, [6.0, 6.0, 1.0, 11.0, 6.0, 16.0])
+            path(mut c, ink, [16.0, 6.0, 21.0, 11.0, 16.0, 16.0])
+            path(mut c, ink, [13.0, 3.0, 9.0, 19.0])
+        }
+        if kind == "Split" {
+            path(mut c, ink, [1.0, 4.0, 7.0, 4.0, 11.0, 6.0, 15.0, 4.0, 21.0, 4.0, 21.0, 18.0, 15.0, 18.0, 11.0, 20.0, 7.0, 18.0, 1.0, 18.0, 1.0, 4.0])
+            path(mut c, ink, [11.0, 6.0, 11.0, 20.0])
+        }
+        if kind == "Preview" {
+            path(mut c, ink, [1.0, 11.0, 6.0, 6.0, 11.0, 4.0, 16.0, 6.0, 21.0, 11.0, 16.0, 16.0, 11.0, 18.0, 6.0, 16.0, 1.0, 11.0])
+        }
+        if kind == "Focus" {
+            path(mut c, ink, [3.0, 8.0, 3.0, 3.0, 8.0, 3.0])
+            path(mut c, ink, [14.0, 3.0, 19.0, 3.0, 19.0, 8.0])
+            path(mut c, ink, [19.0, 14.0, 19.0, 19.0, 14.0, 19.0])
+            path(mut c, ink, [8.0, 19.0, 3.0, 19.0, 3.0, 14.0])
+        }
+        if kind == "Export" {
+            path(mut c, ink, [3.0, 10.0, 3.0, 19.0, 19.0, 19.0, 19.0, 10.0])
+            path(mut c, ink, [11.0, 14.0, 11.0, 2.0])
+            path(mut c, ink, [6.0, 7.0, 11.0, 2.0, 16.0, 7.0])
+        }
+        if kind == "file" {
+            path(mut c, ink, [5.0, 2.0, 13.0, 2.0, 18.0, 7.0, 18.0, 20.0, 5.0, 20.0, 5.0, 2.0])
+            path(mut c, ink, [13.0, 2.0, 13.0, 7.0, 18.0, 7.0])
+            path(mut c, ink, [8.0, 11.0, 15.0, 11.0])
+            path(mut c, ink, [8.0, 15.0, 15.0, 15.0])
+        }
+        if kind == "folder" {
+            path(mut c, ink, [2.0, 5.0, 9.0, 5.0, 11.0, 7.0, 20.0, 7.0, 20.0, 18.0, 2.0, 18.0, 2.0, 5.0])
+        }
+        if kind == "Favorites" {
+            path(mut c, ink, [11.0, 2.0, 14.0, 8.0, 21.0, 9.0, 16.0, 14.0, 17.0, 20.0, 11.0, 17.0, 5.0, 20.0, 6.0, 14.0, 1.0, 9.0, 8.0, 8.0, 11.0, 2.0])
+        }
+        if kind == "down" {
+            path(mut c, ink, [6.0, 9.0, 11.0, 14.0, 16.0, 9.0])
+        }
+        if kind == "check" {
+            path(mut c, ink, [4.0, 11.0, 9.0, 16.0, 18.0, 6.0])
+        }
+        if kind == "bookmark" {
+            path(mut c, ink, [6.0, 3.0, 16.0, 3.0, 16.0, 19.0, 11.0, 15.0, 6.0, 19.0, 6.0, 3.0])
+        }
+        if kind == "empty" {
+            path(mut c, ink, [2.0, 2.0, 20.0, 2.0, 20.0, 20.0, 2.0, 20.0, 2.0, 2.0])
+        }
+    }
+}
+
+pub fn path(mut c: ui.canvas.Ctx, ink: ui.Color, p: [f32]) {
+    let i: u64 = 2
+    while i + 1 < p.len {
+        stroke(mut c, ink, p[i-2], p[i-1], p[i], p[i+1])
+        i += 2
+    }
+}

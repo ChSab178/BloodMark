@@ -1,0 +1,7 @@
+error: native link failed for bloodmark.main -> win.exe
+/tmp/bm-native/pkg/ui/win/d3d12_win.c: clang exited 1
+In file included from /tmp/bm-native/pkg/ui/win/d3d12_win.c:27:
+/tmp/bm-native/pkg/ui/win/ui_win.h:5:10: fatal error: 'math.h' file not found
+    5 | #include <math.h>
+      |          ^~~~~~~~
+1 error generated.

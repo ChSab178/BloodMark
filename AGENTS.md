@@ -1,0 +1,9 @@
+# Contributor guidance
+
+Read the [Blood skill](https://github.com/anomalyco/blood/blob/v0.0.23/skills/blood/SKILL.md), `blood guide ui`, ARCHITECTURE.md and BUILD.md first. Use Blood 0.0.23 and its native pkg/ui, ui.app, ui.doc, ui.desktop and md packages. Keep one shared codebase. Do not replace the toolkit with a browser, GTK application, alternate programming language or separate platform forks. Isolate platform-specific choices in platform.blood and the native host bootstrap.
+
+Document edits go through ui.doc.Document. Renderers consume immutable state. Preserve selection boundaries, baseline checks, exclusive creation, atomic replacement, error reporting, session locking and generation checks. Refuse conflicting saves. Never log document content or run embedded scripts. Test file operations in temporary directories. Keep fixture data separate from real user files.
+
+Preserve design/references/desing.png and its two mutually exclusive themes. Use the theme.blood tokens and canvas geometry. Check the sidebar and pane sizes, source and reading typography, contrast, controls and icon proportions against both reference halves. Keep the interface minimal. Never add unrelated decoration or replace working controls with imitations.
+
+Use `blood test --engine native` during edits and `blood check`, `blood lint`, `blood build bloodmark.main --release -o bloodmark` before delivery after resolving dependencies. Offline builds use scripts/offline.sh with test, check and release in that order. Preserve and expand the headless interaction suite. Recheck the actual application on each available target. Record exact results, including failures, in TESTING.md. Never call headless checks screenshot verification. Keep all documentation current. Do not commit session files or build caches.

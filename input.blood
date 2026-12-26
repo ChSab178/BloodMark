@@ -1,0 +1,141 @@
+namespace bloodmark
+
+pub fn advance(text: str, at: u64, right: bool) -> u64 {
+    if right {
+        if at >= text.len() { return text.len() }
+        return ui.doc.boundary(text, at + 1, .After)
+    }
+    if at == 0 { return 0 }
+    ui.doc.boundary(text, at - 1, .Before)
+}
+
+pub fn navigate(mut d: Document, key: ui.KeyIn, shift: bool, prefs: Settings) {
+    let line = d.line_at(d.caret)
+    let start = d.starts[line]
+    let col = d.caret - start
+    match key {
+        .Left => d.select(advance(d.body.text(), d.caret, false), shift)
+        .Right => d.select(advance(d.body.text(), d.caret, true), shift)
+        k if k is .Up || k is .PageUp || k is .Down || k is .PageDown => {
+            let step: u64 = if key is .PageUp || key is .PageDown { 18 } else { 1 }
+            let target = if key is .Up || key is .PageUp { line - std.num.min(line, step) }
+                else { std.num.min(line + step, d.starts.len() - 1) }
+            d.select(std.num.min(d.starts[target] + col, d.end_at(target)), shift)
+        }
+        .Home => d.select(start, shift)
+        .End => d.select(d.end_at(line), shift)
+        k if k is .Backspace || k is .Delete => {
+            if d.anchor == d.caret { d.anchor = advance(d.body.text(), d.caret, key is .Delete) }
+            d.insert("")
+        }
+        .Tab => {
+            let pad = "        "[0..std.num.min(8, prefs.tab)].clone()
+            if !shift { d.insert(pad) }
+            else if d.body.text()[start..d.end_at(line)].starts_with(pad) {
+                d.select(start)
+                d.select(start + pad.len(), true)
+                d.insert("")
+            }
+        }
+        .Space => d.insert(" ")
+        .Enter => d.newline(prefs.lists)
+        _ => {}
+    }
+}
+
+pub fn point(mut d: Document, x: f32, y: f32, p: Settings, width: f32, extend: bool) {
+    let size = p.size.to_f32()
+    let gutter = gutter_width(d, p)
+    let row = (std.num.max(0.0, y - 18.0) / (size * 1.6)).to_u64()
+    let visible = rows(d, p, width, std.num.min(512, row + 1))
+    let segment = visible[visible.len() - 1]
+    let col = (std.num.max(0.0, x - gutter) / (size * 0.603) + 0.5).to_u64()
+    let at = segment.start
+    let end = segment.end
+    for _ in 0..col {
+        if at >= end { break }
+        at = advance(d.body.text(), at, true)
+    }
+    d.select(at, extend)
+}
+
+pub fn gutter_width(d: Document, p: Settings) -> f32 {
+    if !p.numbers { return 24.0 }
+    std.num.max(68.0, "${d.starts.len()}".len().to_f32() * 10.0 + 44.0)
+}
+
+pub fn input(mut app: App, move e: ui.InputEvent) {
+    let size = app.prefs.size.to_f32()
+    app.preview = 0
+    match move e.kind {
+        .Text { text } => {
+            if app.prefs.pairs {
+                for (left, right) in [("(", ")"), ("[", "]"), ("{", "}")] {
+                    if text == left { app.doc.wrap(left, right); return }
+                }
+            }
+            app.doc.insert(text)
+        }
+        .Key { key, .. } => navigate(mut app.doc, key, e.mods.shift, app.prefs)
+        .Down { clicks, .. } => {
+            app.dragging = true
+            point(mut app.doc, e.x, e.y, app.prefs, e.rect.w, e.mods.shift)
+            if clicks >= 2 {
+                let line = app.doc.line_at(app.doc.caret)
+                app.doc.anchor = app.doc.starts[line]
+                app.doc.caret = app.doc.end_at(line)
+            }
+        }
+        .Move => { if app.dragging { point(mut app.doc, e.x, e.y, app.prefs, e.rect.w, true) } }
+        .Cancel => app.dragging = false
+        .Up { .. } => app.dragging = false
+        .Wheel { dy, .. } => {
+            let top = app.doc.top
+            app.doc.top = if dy > 0.0 { std.num.min(top + 3, app.doc.starts.len() - 1) } else { top - std.num.min(top, 3) }
+            return
+        }
+        _ => {}
+    }
+    let rows = std.num.max(1.0, (e.rect.h - 30.0) / (size * 1.6)).to_u64()
+    let line = app.doc.line_at(app.doc.caret)
+    if line < app.doc.top { app.doc.top = line }
+    if line >= app.doc.top + rows { app.doc.top = line - rows + 1 }
+    if app.prefs.wrap && line > app.doc.top {
+        let visible = bloodmark.rows(app.doc, app.prefs, e.rect.w, rows)
+        if visible[visible.len()-1].end < app.doc.caret { app.doc.top = line }
+    }
+}
+
+@derive(Copy)
+pub struct Row { line: u64, start: u64, end: u64 }
+
+/// Draw and hit testing share exactly the same UTF-8 breakpoints.
+pub fn rows(d: Document, p: Settings, width: f32, count: u64) -> Vec<Row> {
+    let out: Vec<Row> = []
+    let limit = std.num.max(6.0, (width - gutter_width(d, p) - 8.0) / (p.size.to_f32() * 0.603)).to_u64()
+    let text = d.body.text()
+    for line in d.top..d.starts.len() {
+        let a = d.starts[line]
+        let b = d.end_at(line)
+        let at = a
+        if d.caret >= a && d.caret <= b {
+            let max_bytes = if p.wrap { limit * std.num.max(1, count / 2) } else { limit - 1 }
+            if d.caret - a > max_bytes { at = ui.doc.boundary(text, d.caret - max_bytes, .Before) }
+        }
+        loop {
+            let end = at
+            let space = at
+            for _ in 0..limit {
+                if end >= b { break }
+                if text.byte(end) == 32 { space = end + 1 }
+                end = std.text.next_grapheme(text, end)
+            }
+            if p.wrap && end < b && space > at { end = space }
+            out.push(Row { line, start: at, end })
+            if out.len() >= count { return move out }
+            if !p.wrap || end >= b { break }
+            at = end
+        }
+    }
+    move out
+}

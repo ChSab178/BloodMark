@@ -1,0 +1,208 @@
+namespace bloodmark
+
+pub fn syntax(text: str, pos: u64) -> bool {
+    if text.starts_with("#") || text.starts_with("```") || text.starts_with("---") || text.starts_with("|") { return true }
+    if pos < 5 && (text.starts_with("- [") || text.starts_with("* [")) { return true }
+    if pos == 0 && (text.starts_with(">") || text.starts_with("- ") || text.starts_with("+ ")) { return true }
+    if text.byte(pos) == 42 || text.byte(pos) == 96 || text.byte(pos) == 126 || text.byte(pos) == 92 { return true }
+    for (left, right) in [("**", "**"), ("_", "_"), ("`", "`"), ("[", ")"), ("~~", "~~")] {
+        let a = text.find(left) ?? text.len()
+        if a <= pos && a < text.len() {
+            let b = text.find_from(right, a + left.len()) ?? a
+            if pos < b + right.len() { return true }
+        }
+    }
+    false
+}
+
+pub fn editor_row(mut v: ui.View<Msg>, d: Document, p: Settings, t: Theme, row: Row) {
+    let line = row.line
+    let size = p.size.to_f32()
+    let gutter = gutter_width(d, p)
+    let a = d.starts[line]
+    let b = d.end_at(line)
+    let active = a <= d.caret && d.caret <= b
+    let start = row.start
+    let end = row.end
+    let text = d.body.text()[start..end].clone()
+    let style = if active { surface(mut v, ui.Color.mix_srgb(t.page, t.hover, 0.22)) } else { ui.StyleId.none() }
+    v.row("line$start", ui.Box { h: fixed(size * 1.6), align: .Center, style }) { mut v =>
+        v.row("gutter", ui.Box { w: fixed(gutter), justify: .End, pad: ui.Insets { right: 24.0 } }) { mut v =>
+            if p.numbers && start == a { label(mut v, "number", "${line+1}", t.muted, size - 2.0, ui.FACE_MONO) }
+        }
+        let i: u64 = 0
+        let colors: Vec<bool> = []
+        for j in 0..text.len() { colors.push(syntax(text, j)) }
+        loop {
+            if start + i == d.caret && (i < text.len() || end == b) {
+                v.rect("caret", ui.Box { w: fixed(2.0), h: fixed(size + 4.0), style: surface(mut v, t.syntax) })
+            }
+            if i >= text.len() { break }
+            let j = i + 1
+            while j < text.len() && start + j != d.anchor && start + j != d.caret && colors[j] == colors[i] { j += 1 }
+            while j < text.len() && !text.is_char_boundary(j) { j += 1 }
+            let selected = start + i >= d.lo() && start + i < d.hi()
+            let st = v.style(ui.Style {
+                font: ui.Font.sized(size, ui.FACE_USER + (if colors[i] { 4 } else { 3 }))
+                color: .Some(if colors[i] { t.syntax } else { t.ink })
+                bg: if selected { .Some(t.selection) } else { .None }
+            })
+            v.text("part$i", text[i..j], st)
+            i = j
+        }
+    }
+}
+
+pub fn source(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
+    let count = (v.height() / (s.prefs.size.to_f32() * 1.6)).to_u64() + 1
+    v.col("editor", ui.Box { h: .Fill, pad: ui.Insets { top: 18.0 }, style: surface(mut v, t.page) }) { mut v =>
+        for row in rows(s.doc, s.prefs, width, count) {
+            editor_row(mut v, s.doc, s.prefs, t, row)
+        }
+    }
+    v.on_input { move e =>
+        if s.panel != "" { return .Pass }
+        match e.kind {
+            .Key { key, .. } => {
+                if e.mods.cmd || e.mods.ctrl || key is .Escape || key is .F { .. } { .Pass }
+                else { .Send(.Input(move e)) }
+            }
+            .Down { button: .Right, .. } => .Send(.Do("Commands"))
+            .Down { .. } => .Send(.Input(move e))
+            .Move => if s.dragging { .Send(.Input(move e)) } else { .Pass }
+            .Up { .. } => .Send(.Input(move e))
+            .Wheel { .. } => .Send(.Input(move e))
+            .Text { .. } => .Send(.Input(move e))
+            .Cancel => .Send(.Input(move e))
+            _ => .Pass
+        }
+    }
+}
+
+pub fn preview_block(mut v: ui.View<Msg>, b: Block, i: u64, t: Theme, size: f32, width: f32) {
+    let heading = b.kind == "heading"
+    let code = b.kind == "code" || b.kind == "table"
+    let points = if heading {
+        let scales: [f32; 6] = [2.36, 1.72, 1.36, 1.16, 1.0, 0.92]
+        std.num.min(width / 8.0, size * scales[b.level - 1])
+    } else if code { size * 0.8 } else { size }
+    let face = ui.FACE_USER + (if code { 3 } else if heading { 1 } else if b.quoted { 2 } else { 0 })
+    let font = ui.Font { line_height: points * (if heading { 1.2 } else { 1.55 }), ..ui.Font.sized(points, face) }
+    let pad = if i == 0 { 0.0 } else if b.task != 0 { 6.0 } else if heading { 22.0 } else { 14.0 }
+    v.col("block$i", ui.Box { pad: ui.Insets { top: pad } }) { mut v =>
+        if b.kind == "rule" { divider(mut v, t, "rule") }
+        if b.kind == "code" {
+            v.row("tools", ui.Box { align: .Center }) { mut v =>
+                label(mut v, "language", b.prefix, t.muted, 13.0)
+                gap(mut v)
+                v.button_styled("copy", "Copy", clickable(mut v, t, t.side), .Copy(b.text.clone()))
+            }
+        }
+        v.row("body", ui.Box { gap: 12.0, style: if code { surface(mut v, t.side) } else { ui.StyleId.none() } }) { mut v =>
+            if b.quoted { v.rect("bar", ui.Box { w: fixed(3.0), h: fixed(size * 1.6), style: surface(mut v, t.accent) }) }
+            if b.task != 0 {
+                v.col("inset", ui.Box { w: fixed(26.0), pad: ui.Insets { top: 2.0 } }) { mut v =>
+                    let bg = if b.checked { t.accent } else { t.page }
+                    v.row("task", ui.Box { w: fixed(26.0), h: fixed(26.0), align: .Center, justify: .Center, style: clickable(mut v, t, bg) }) { mut v =>
+                        icon(mut v, "box", if b.checked { "check" } else { "empty" }, if b.checked { rgb(0xffffff) } else { t.ink })
+                    }
+                    v.on_click(.Toggle(b.task))
+                    v.describe(if b.checked { ui.CHECKED } else { 0 }, b.text)
+                }
+            } else if !code && b.prefix != "" { label(mut v, "bullet", b.prefix, t.ink, points) }
+            let available = std.num.min(width - 52.0, 760.0) - (if b.quoted || b.prefix != "" { 38.0 } else { 0.0 })
+            if !heading && !code && b.spans.len() > 0 && b.text.len() < 1500 && b.spans.len() < 40 {
+                rich(mut v, b, t, font, std.num.max(80.0, available))
+            } else {
+                let st = v.style(ui.Style { font, color: .Some(t.ink) })
+                v.text_box("content", b.text, .Fill, .Hug, st)
+                if heading { v.describe_heading() }
+            }
+        }
+    }
+}
+
+pub fn preview(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
+    let inset = std.num.max(26.0, (width - 760.0) * 0.5)
+    let start: u64 = 0
+    if s.prefs.sync && s.prefs.mode == "Split" {
+        let at = s.doc.starts[s.doc.top]
+        for i in 0..s.doc.blocks.len() {
+            if s.doc.blocks[i].at > at { break }
+            start = i
+        }
+    }
+    if s.preview > 0 { start = std.num.min(s.preview, s.doc.blocks.len()) }
+    v.scroll("preview$start", ui.Box { h: .Fill, pad: ui.Insets.xy(inset, 18.0) }) { mut v =>
+        if s.preview > 0 { v.button_styled("prev", "Previous section", clickable(mut v, t, t.hover), .Page(start - std.num.min(start, 150))) }
+        for i in start..std.num.min(s.doc.blocks.len(), start + 150) {
+            preview_block(mut v, s.doc.blocks[i], i, t, s.prefs.reading.to_f32(), width)
+        }
+        if start + 150 < s.doc.blocks.len() { v.button_styled("next", "Next section", clickable(mut v, t, t.hover), .Page(start + 150)) }
+    }
+}
+
+pub fn pane(mut v: ui.View<Msg>, s: App, t: Theme, editor: bool, width: f32) {
+    let title = if editor { "Markdown" } else { "Live preview" }
+    v.col(title, ui.Box { w: fixed(width), h: .Fill, style: surface(mut v, t.page) }) { mut v =>
+        if !s.focus {
+            v.row("heading", ui.Box { h: fixed(44.0), align: .Center, gap: 20.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+                icon(mut v, "icon", if editor { "Source" } else { "Preview" }, t.ink)
+                label(mut v, "title", title, t.ink)
+            }
+            divider(mut v, t, "line")
+        }
+        if editor { source(mut v, s, t, width) } else { preview(mut v, s, t, width) }
+    }
+}
+
+pub struct Piece {
+    span: u64
+    line: u64
+    start: u64
+    end: u64
+}
+
+/// Wrap proportional text using host metrics. Consecutive words with the
+/// same font and link share a single text node.
+pub fn rich(mut v: ui.View<Msg>, block: Block, t: Theme, font: ui.Font, width: f32) {
+    let pieces: Vec<Piece> = []
+    let line: u64 = 0
+    let x: f32 = 0.0
+    for i in 0..block.spans.len() {
+        let span = block.spans[i]
+        let f = ui.Font { face: ui.FACE_USER + span.face, ..font }
+        let at = span.start
+        let start = at
+        while at < span.end {
+            let next = std.num.min(span.end, (block.text.find_from(" ", at) ?? span.end) + 1)
+            let w = v.measure_text(block.text[at..next], f)
+            if x > 0.0 && x + w > width {
+                if at > start { pieces.push(Piece { span: i, line, start, end: at }) }
+                line += 1
+                start = at
+                x = 0.0
+            }
+            x += w
+            at = next
+        }
+        if at > start { pieces.push(Piece { span: i, line, start, end: at }) }
+    }
+    v.col("inline", ui.Box {}) { mut v =>
+        for n in 0..=line {
+            v.row("row$n", ui.Box { h: fixed(font.line_height), align: .Center }) { mut v =>
+                for piece in pieces {
+                    if piece.line != n { continue }
+                    let run = block.spans[piece.span]
+                    let st = v.style(ui.Style {
+                        font: ui.Font { face: ui.FACE_USER + run.face, ..font }
+                        bg: if run.face == 3 { .Some(t.hover) } else { .None }
+                        color: .Some(if run.link == "" { t.ink } else { t.syntax })
+                    })
+                    v.text("span${piece.start}", block.text[piece.start..piece.end], st)
+                    if run.link != "" { v.on_click(.Link(run.link.clone())) }
+                }
+            }
+        }
+    }
+}

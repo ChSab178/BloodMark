@@ -1,0 +1,291 @@
+namespace bloodmark
+
+@derive(std.Json)
+pub struct Settings {
+    light: bool = false
+    mode: str = "Split"
+    sidebar: bool = true
+    width: u64 = 252
+    split: u64 = 50
+    size: u64 = 15
+    reading: u64 = 19
+    tab: u64 = 4
+    numbers: bool = true
+    wrap: bool = true
+    pairs: bool = true
+    lists: bool = true
+    sync: bool = true
+    autosave: u64 = 1000
+    root: str = ""
+    favorites: Vec<str> = []
+    recent: Vec<str> = []
+    expanded: Vec<str> = []
+}
+
+@derive(std.Json)
+pub struct Snapshot {
+    path: str
+    draft: Option<str>
+    baseline: str
+    cursor: u64
+    top: u64
+}
+
+@derive(std.Json)
+pub struct Session {
+    prefs: Settings
+    docs: Vec<Snapshot>
+}
+
+pub struct Entry {
+    path: str
+    depth: u64 = 0
+    folder: bool = false
+}
+
+pub struct App {
+    prefs: Settings = Settings {}
+    doc: Document = document("", "")
+    others: Vec<Document> = []
+    tree_start: u64 = 0
+    files: Vec<Entry> = []
+    back: Vec<str> = []
+    forward: Vec<str> = []
+    session: str = ""
+    panel: str = ""
+    query: str = ""
+    search: Search = Search {}
+    replacement: str = ""
+    index: u64 = 0
+    focus: bool = false
+    generation: u64 = 0
+    handle: u64 = 0
+    warning: str = ""
+    dragging: bool = false
+    quit: bool = false
+    results: Vec<str> = []
+    pending: Vec<Entry> = []
+    search_id: u64 = 0
+    preview: u64 = 0
+}
+
+pub fn name(path: str) -> str { std.path.file_name(path) ?? "Untitled.md" }
+pub fn parent(path: str) -> str { std.path.parent(path) ?? "" }
+
+pub fn supported(path: str) -> bool {
+    let p = std.text.lower(path)
+    p.ends_with(".md") || p.ends_with(".txt") || p.ends_with(".markdown") || p.ends_with(".mdown")
+}
+
+pub fn read(path: str) -> Option<str> needs { std.sys.Fs } {
+    let .Ok(stat) = try std.sys.Fs.stat(path) else { return .None }
+    if !(stat.kind is .File) { return .None }
+    let data: Option<str> = try std.sys.Fs.read_text(path)
+    let raw = data?
+    if raw.contains("\0") { return .None }
+    .Some(move raw)
+}
+
+pub fn atomic(path: str, raw: str) -> bool needs { std.sys.Fs } {
+    (try std.sys.Fs.write_atomic(path, raw)) is .Ok(_)
+}
+
+pub fn save(mut d: Document, path: str) -> bool needs { std.sys.Fs } {
+    if !supported(path) { d.status = "Choose .md, .markdown, .mdown or .txt"; return false }
+    if path == d.path {
+        let .Some(raw) = read(path) else { d.status = "File missing or unreadable. Use Save as"; return false }
+        if raw != d.bytes(d.disk) { d.status = "Changed on disk. Reload or Save as"; return false }
+        if (try std.sys.Fs.stat(path)) is .Ok(stat) && stat.mode != 0 && (stat.mode & 146) == 0 {
+            d.status = "Read only"
+            return false
+        }
+    } else if std.sys.Fs.exists(path) ?? true {
+        d.status = "Path exists. Choose a new name"
+        return false
+    }
+    let content = d.bytes(d.body.text())
+    let success = if path == d.path { atomic(path, content) } else { create(path, content) }
+    if !success {
+        d.status = "Save failed. Check permissions and space"
+        return false
+    }
+    d.path = path.clone()
+    d.disk = d.body.to_str()
+    d.status = ""
+    true
+}
+
+pub fn snapshot(d: Document) -> Snapshot {
+    let dirty = d.dirty()
+    Snapshot {
+        path: d.path.clone(), cursor: d.caret, top: d.top
+        baseline: if dirty { d.bytes(d.disk) } else { "" }
+        draft: if dirty { .Some(d.body.to_str()) } else { .None }
+    }
+}
+
+pub fn persist(mut app: App) needs { std.sys.Fs } {
+    if app.session == "" { return }
+    let docs: Vec<Snapshot> = [snapshot(app.doc)]
+    for d in app.others { docs.push(snapshot(d)) }
+    let session = Session { prefs: app.prefs.clone(), docs: move docs }
+    if !atomic(app.session, std.json.encode(session)) { app.warning = "Recovery write failed. Save a copy" }
+}
+
+pub fn restore(snap: Snapshot) -> Option<Document> needs { std.sys.Fs } {
+    let d = if snap.draft is .Some(_) || snap.path == "" { document(snap.path, snap.baseline) }
+        else { document(snap.path, read(snap.path)?) }
+    if snap.draft is .Some(text) {
+        d.anchor = d.body.len()
+        d.insert(text)
+        d.status = "Recovered draft"
+    }
+    d.select(std.num.min(snap.cursor, d.body.len()))
+    d.top = std.num.min(snap.top, d.starts.len() - 1)
+    .Some(move d)
+}
+
+pub fn load_session(mut app: App, path: str) needs { std.sys.Fs } {
+    app.session = path.clone()
+    if !(std.sys.Fs.exists(path) ?? true) { return }
+    let raw = read(path) ?? ""
+    let .Ok(saved) = try std.json.decode<Session>(raw) else {
+        app.warning = "Unreadable session preserved. Recovery disabled"
+        app.session = ""
+        return
+    }
+    app.prefs = saved.prefs.clone()
+    app.prefs.size = std.num.min(32, std.num.max(11, app.prefs.size))
+    app.prefs.reading = std.num.min(32, std.num.max(14, app.prefs.reading))
+    app.prefs.width = std.num.min(420, std.num.max(180, app.prefs.width))
+    app.prefs.split = std.num.min(80, std.num.max(20, app.prefs.split))
+    app.prefs.autosave = std.num.min(60000, app.prefs.autosave)
+    let first = true
+    for snap in saved.docs {
+        if move restore(snap) is .Some(d) {
+            if first { app.doc = move d; first = false } else { app.others.push(move d) }
+        } else { app.warning = "A previous file is unavailable" }
+    }
+}
+
+pub fn scan(dir: str, expanded: Vec<str>, depth: u64, mut out: Vec<Entry>) needs { std.sys.Fs } {
+    if depth > 48 || out.len() >= 10000 { return }
+    let entries = std.sys.Fs.list(dir) ?? []
+    let folders: Vec<str> = []
+    let files: Vec<str> = []
+    for e in entries {
+        if e.name.starts_with(".") || e.hidden { continue }
+        let path = std.path.join(dir, e.name)
+        if e.kind is .Dir { folders.push(move path) }
+        else if e.kind is .File && supported(path) { files.push(move path) }
+    }
+    folders.sort()
+    files.sort()
+    for p in folders {
+        out.push(Entry { path: p.clone(), depth, folder: true })
+        if expanded.contains(p) { scan(p, expanded, depth + 1, mut out) }
+    }
+    for p in files { out.push(Entry { path: p.clone(), depth }) }
+}
+
+pub fn refresh(mut app: App) needs { std.sys.Fs } {
+    let files: Vec<Entry> = []
+    if app.prefs.root != "" { scan(app.prefs.root, app.prefs.expanded, 0, mut files) }
+    if app.tree_start >= files.len() { app.tree_start = 0 }
+    app.files = move files
+}
+
+pub fn toggle(mut paths: Vec<str>, path: str) {
+    for i in 0..paths.len() {
+        if paths[i] == path { let _ = paths.remove(i) ?? ""; return }
+    }
+    paths.push(path.clone())
+}
+
+pub fn visit(mut app: App, path: str, history: bool = true) needs { std.sys.Fs } {
+    if path != "" && path == app.doc.path { return }
+    let next = document("", "")
+    if path != "" {
+        let found = false
+        for i in 0..app.others.len() {
+            if app.others[i].path == path {
+                next = app.others.remove(i) ?? document("", "")
+                found = true
+                break
+            }
+        }
+        if !found {
+            let .Some(text) = read(path) else { app.warning = "Cannot open UTF-8 file"; return }
+            next = document(path, text)
+        }
+        let recent: Vec<str> = [path.clone()]
+        for p in app.prefs.recent { if p != path && recent.len() < 30 { recent.push(p.clone()) } }
+        app.prefs.recent = move recent
+    }
+    let last = std.mem.replace(mut app.doc, move next)
+    if history && last.path != "" { app.back.push(last.path.clone()); app.forward.clear() }
+    if last.path != "" || last.dirty() { app.others.push(move last) }
+    app.generation += 1
+    app.preview = 0
+}
+
+/// Exclusive creation avoids replacing a destination created during a dialog.
+pub fn create(path: str, text: str) -> bool needs { std.sys.Fs } {
+    let .Ok(fd) = try std.sys.Fs.open(path, .CreateNew) else { return false }
+    let ok = (try std.sys.Fs.write_all(fd, text)) is .Ok(_) && (try std.sys.Fs.sync(fd, .Ordered)) is .Ok(_)
+    let closed = (try std.sys.Fs.close(move fd)) is .Ok(_)
+    ok && closed
+}
+
+pub fn rename_document(mut s: App, dest: str) needs { std.sys.Fs } {
+    let old = s.doc.path.clone()
+    if old == "" || !supported(dest) || (std.sys.Fs.exists(dest) ?? true) {
+        s.warning = "Choose an unused Markdown or text path"
+        return
+    }
+    let .Some(raw) = read(old) else { s.warning = "File no longer available"; return }
+    if raw != s.doc.bytes(s.doc.disk) { s.warning = "File changed externally"; return }
+    if (try std.sys.Fs.rename(old, dest)) is .Err(_) { s.warning = "Cannot move file"; return }
+    s.doc.path = dest.clone()
+    for p in mut s.prefs.recent { if p == old { p = dest.clone() } }
+    for p in mut s.prefs.favorites { if p == old { p = dest.clone() } }
+    for p in mut s.back { if p == old { p = dest.clone() } }
+    for p in mut s.forward { if p == old { p = dest.clone() } }
+    refresh(mut s)
+    persist(mut s)
+}
+
+pub fn start_search(mut s: App, mut cmds: ui.Cmds<Msg>) {
+    s.search_id += 1
+    s.pending.clear()
+    s.results.clear()
+    if s.prefs.root == "" { s.warning = "Open a workspace first"; return }
+    if s.panel == "Search workspace" && s.query == "" { return }
+    s.pending.push(Entry { path: s.prefs.root.clone(), folder: true })
+    cmds.after(std.time.millis(60), .Search(s.search_id))
+}
+
+/// Yield to the window between directories and small groups of reads.
+pub fn search_step(mut s: App, id: u64, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs } {
+    if id != s.search_id || (s.panel != "Search workspace" && s.panel != "Quick open") { return }
+    for _ in 0..8 {
+        let .Ok(item) = try s.pending.pop() else { return }
+        if item.folder {
+            let list = std.sys.Fs.list(item.path) ?? []
+            for e in list {
+                if e.hidden || e.name.starts_with(".") { continue }
+                if (e.kind is .Dir && item.depth < 48) || (e.kind is .File && supported(e.name)) {
+                    s.pending.push(Entry { path: std.path.join(item.path, e.name), folder: e.kind is .Dir, depth: item.depth + 1 })
+                }
+            }
+            break
+        }
+        if s.panel == "Quick open" {
+            if fuzzy(name(item.path), s.query) { s.results.push(item.path.clone()) }
+        } else if (try std.sys.Fs.stat(item.path)) is .Ok(st) && st.len <= 4194304 {
+            if read(item.path) is .Some(text) && text.contains(s.query) { s.results.push(item.path.clone()) }
+        }
+        if s.results.len() >= 500 { s.pending.clear(); return }
+    }
+    if !s.pending.is_empty() { cmds.after(std.time.millis(1), .Search(id)) }
+}

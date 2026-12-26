@@ -1,0 +1,22 @@
+$ErrorActionPreference = 'Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+$target = "$PWD/build/windows-x86_64"
+$src = "$PWD/build/win-src"
+New-Item -ItemType Directory -Force $target,"$src/app" | Out-Null
+function Invoke-BloodBuildCommand {
+    & blood @args
+    if ($LASTEXITCODE -ne 0) { throw "Blood command failed with exit code $LASTEXITCODE" }
+}
+$tar = "vendor/blood-0.0.23-src.tar.gz"
+if ((Get-FileHash $tar).Hash -ne ((Get-Content vendor/SHA256SUMS) -split ' ')[0]) { throw 'Bad archive checksum' }
+tar -C $src -xzf $tar
+if ($LASTEXITCODE) { throw 'Extraction failed' }
+Copy-Item *.blood "$src/app/"
+(Get-Content package.blood -Raw).Replace(', source: .Blood','').Replace(', allow_callbacks: ["blood_ui_live_relayout_cb"]','') | Set-Content "$src/app/package.blood" -Encoding utf8NoBOM
+Push-Location "$src/app"
+try {
+    Invoke-BloodBuildCommand test --engine native --show-output
+    Invoke-BloodBuildCommand build bloodmark.main --release -o "$target/bloodmark.exe"
+} finally { Pop-Location }
+Copy-Item -Recurse -Force assets,licenses -Destination $target
+Compress-Archive -Force "$target/*" 'build/Bloodmark-windows-x86_64.zip'

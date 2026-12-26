@@ -1,0 +1,48 @@
+namespace bloodmark
+
+pub fn dialog(mut s: App, action: str) needs { ui.desktop.Host, std.sys.Process } {
+    panel(mut s, action)
+    if !std.os.windows() && !std.os.macos() {
+        let cmd = std.sys.command("/usr/bin/zenity")
+        std.sys.arg(mut cmd, "--file-selection")
+        if action == "Open folder" { std.sys.arg(mut cmd, "--directory") }
+        else if action != "Open" { std.sys.arg(mut cmd, "--save") }
+        if (try std.sys.Process.run_status(cmd)) is .Ok(result) {
+            if result.status is .Code { code: 0 } && result.stdout.ends_with("\n") {
+                s.query = result.stdout[0..result.stdout.len()-1].clone()
+            } else if result.status is .Code { code: 1 } { panel(mut s, "") }
+        }
+        return
+    }
+    if action == "Open" || action == "Open folder" {
+        let dir = action == "Open folder"
+        if (try ui.desktop.open_files(ui.desktop.OpenFileOptions { can_choose_directories: dir, can_choose_files: !dir })) is .Ok(result) {
+            if result is .Some(paths) && paths.len() > 0 { s.query = paths[0].clone() }
+            else { panel(mut s, "") }
+        }
+    } else if (try ui.desktop.save_file(ui.desktop.SaveFileOptions {})) is .Ok(result) {
+        if result is .Some(path) { s.query = path.clone() } else { panel(mut s, "") }
+    }
+}
+
+pub fn copy_text(mut s: App, text: str) needs { ui.WindowHost } {
+    if s.handle == 0 || !ui.engine.host_clipboard_write(s.handle, text) { s.warning = "Clipboard unavailable" }
+}
+
+pub fn launch_web(link: str) -> bool needs { ui.desktop.Host, std.sys.Process } {
+    if !link.starts_with("https://") && !link.starts_with("http://") { return false }
+    if link.contains("\n") || link.contains("\r") || link.contains("\0") { return false }
+    if std.os.windows() || std.os.macos() { return (try ui.desktop.open_url(link)) is .Ok(_) }
+    let cmd = std.sys.command("/usr/bin/xdg-open")
+    std.sys.arg(mut cmd, link)
+    (try std.sys.Process.run_status(cmd)) is .Ok(result) && result.status is .Code { code: 0 }
+}
+
+pub fn reveal(path: str) -> bool needs { std.sys.Process, std.sys.Fs } {
+    let .Ok(dir) = try std.sys.Fs.resolve(parent(path)) else { return false }
+    if !std.path.is_abs(dir) { return false }
+    let program = if std.os.windows() { "explorer.exe" } else if std.os.macos() { "/usr/bin/open" } else { "/usr/bin/xdg-open" }
+    let cmd = std.sys.command(program)
+    std.sys.arg(mut cmd, dir)
+    (try std.sys.Process.run_status(cmd)) is .Ok(result) && result.status is .Code { code: 0 }
+}

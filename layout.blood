@@ -1,0 +1,159 @@
+namespace bloodmark
+
+priv fn tool(mut v: ui.View<Msg>, t: Theme, cmd: str, active: bool = false, enabled: bool = true) {
+    let bg = if active { t.selection } else { ui.Color.clear() }
+    let ink = if !enabled { t.muted.with_alpha(0.45) } else if active { t.syntax } else { t.ink }
+    v.row(cmd, ui.Box { w: fixed(34.0), h: fixed(34.0), align: .Center, justify: .Center, style: clickable(mut v, t, bg) }) { mut v =>
+        icon(mut v, "mark", cmd, ink)
+    }
+    if enabled { v.on_click(.Do(cmd.clone())) }
+    v.describe(if enabled { 0 } else { ui.DISABLED }, cmd)
+    if v.is_hovered(v.last_id()) {
+        let tip = v.style(ui.Style { bg: .Some(t.picked), radius: 4.0, overlay: true, blocks_input: false, pad: ui.Insets.xy(8.0, 5.0) })
+        v.row("hint$cmd", ui.Box { style: tip, w: .Hug }) { mut v => label(mut v, "text", cmd, t.ink, 13.0) }
+    }
+}
+
+pub fn nav(mut v: ui.View<Msg>, t: Theme, action: str) {
+    v.row(action, ui.Box { h: fixed(38.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(8.0, 0.0), style: clickable(mut v, t, t.side) }) { mut v =>
+        icon(mut v, "icon", action, t.ink)
+        label(mut v, "name", action, t.ink)
+    }
+    v.on_click(.Do(action.clone()))
+}
+
+pub fn sidebar(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
+    v.col("sidebar", ui.Box { w: fixed(width), h: .Fill, style: surface(mut v, t.side), pad: ui.Insets.xy(14.0, 0.0) }) { mut v =>
+        v.row("brand", ui.Box { h: fixed(82.0), align: .Center, gap: 10.0, pad: ui.Insets { left: 8.0 } }) { mut v =>
+            logo(mut v, t)
+            label(mut v, "wordmark", "Bloodmark", t.ink, if width < 230.0 { 16.0 } else { 20.0 }, ui.FACE_BOLD)
+            gap(mut v)
+            tool(mut v, t, "New")
+        }
+        let search = v.style(ui.Style { border: .Some(t.edge), border_w: 1.0, radius: 7.0, hover_bg: .Some(t.hover) })
+        v.row("search", ui.Box { h: fixed(38.0), align: .Center, gap: 10.0, style: search, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>
+            icon(mut v, "search", "Quick open", t.ink)
+            label(mut v, "query", "Search", t.muted)
+            gap(mut v)
+            label(mut v, "hint", if std.os.macos() { "Cmd K" } else { "Ctrl K" }, t.muted, 13.0)
+        }
+        v.on_click(.Do("Quick open"))
+        v.rect("margin", ui.Box { h: fixed(14.0) })
+        nav(mut v, t, "Favorites")
+        nav(mut v, t, "Recent")
+        v.row("files", ui.Box { h: fixed(52.0), align: .Center, pad: ui.Insets { left: 8.0, top: 10.0 } }) { mut v =>
+            label(mut v, "title", "FILES", t.muted, 12.0, ui.FACE_SEMIBOLD)
+            gap(mut v)
+            tool(mut v, t, "Files")
+        }
+        v.scroll("tree${s.tree_start}", ui.Box { h: .Fill }) { mut v =>
+            if s.prefs.root == "" { v.button_styled("folder", "Open folder", clickable(mut v, t, t.side), .Do("Open folder")) }
+            if s.tree_start > 0 {
+                v.button_styled("previous", "Previous files", clickable(mut v, t, t.side), .TreePage(s.tree_start - 200))
+            }
+            for i in s.tree_start..std.num.min(s.tree_start + 200, s.files.len()) {
+                let e = s.files[i]
+                let bg = if e.path == s.doc.path { t.picked } else { t.side }
+                let left = (if e.folder { 2.0 } else { 24.0 }) + 16.0 * e.depth.to_f32()
+                v.row("file$i", ui.Box { h: fixed(34.0), align: .Center, gap: 7.0, pad: ui.Insets { left, right: 4.0 }, style: clickable(mut v, t, bg) }) { mut v =>
+                    if e.folder { icon(mut v, "twist", if s.prefs.expanded.contains(e.path) { "down" } else { "Forward" }, t.ink) }
+                    icon(mut v, "type", if e.folder { "folder" } else { "file" }, t.ink)
+                    let st = v.style(ui.Style { color: .Some(t.ink), font: ui.Font.sized(14.0, ui.FACE_REGULAR) })
+                    v.text_box("name", name(e.path), .Fill, fixed(20.0), st)
+                    if s.prefs.favorites.contains(e.path) { icon(mut v, "fav", "bookmark", t.accent) }
+                }
+                if e.folder { v.on_click(.Dir(e.path.clone())) } else {
+                    v.on_click(.Open(e.path.clone()))
+                    v.on_input { move event =>
+                        if event.kind is .Down { button: .Right, .. } { .Send(.Context(e.path.clone())) } else { .Pass }
+                    }
+                }
+            }
+            if s.tree_start + 200 < s.files.len() {
+                v.button_styled("next", "More files", clickable(mut v, t, t.side), .TreePage(s.tree_start + 200))
+            }
+        }
+        divider(mut v, t, "divider")
+        v.row("tools", ui.Box { h: fixed(52.0), align: .Center }) { mut v =>
+            tool(mut v, t, "Settings")
+            label(mut v, "prefs", "Settings", t.ink)
+            v.on_click(.Do("Settings"))
+            gap(mut v)
+            tool(mut v, t, "Toggle theme")
+        }
+    }
+}
+
+pub fn header(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
+    v.row("header", ui.Box { h: fixed(60.0), align: .Center, gap: 4.0, pad: ui.Insets.xy(14.0, 0.0), style: surface(mut v, t.head) }) { mut v =>
+        tool(mut v, t, "Sidebar")
+        tool(mut v, t, "Back", false, !s.back.is_empty())
+        tool(mut v, t, "Forward", false, !s.forward.is_empty())
+        if width > 690.0 && parent(s.doc.path) != "" {
+            label(mut v, "directory", "${name(parent(s.doc.path))}   /  ", t.muted)
+        }
+        let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(t.ink) })
+        v.text_box("filename", name(s.doc.path), .Fill, fixed(21.0), st)
+        v.on_click(.Do("Documents"))
+        if s.doc.dirty() { v.rect("modified", ui.Box { w: fixed(6.0), h: fixed(6.0), style: surface(mut v, t.accent) }) }
+        for action in ["Source", "Split", "Preview"] { tool(mut v, t, action, s.prefs.mode == action) }
+        tool(mut v, t, "Export")
+        tool(mut v, t, "Commands")
+    }
+    divider(mut v, t, "headerEdge")
+}
+
+pub fn status(mut v: ui.View<Msg>, s: App, t: Theme) {
+    let d = s.doc
+    let message = if s.warning != "" { s.warning.clone() } else if d.status != "" { d.status.clone() }
+        else if d.dirty() || d.path == "" { "Unsaved" } else { "Saved" }
+    divider(mut v, t, "statusEdge")
+    v.row("status", ui.Box { h: fixed(52.0), align: .Center, gap: 12.0, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+        if message == "Saved" { icon(mut v, "saved", "check", t.ink) }
+        label(mut v, "message", message, t.ink, 14.0)
+        gap(mut v)
+        label(mut v, "format", if d.path.ends_with(".txt") { "Text" } else { "Markdown" }, t.ink, 14.0)
+        label(mut v, "words", "·   ${d.words} words", t.ink, 14.0)
+        tool(mut v, t, "Focus", s.focus)
+    }
+}
+
+pub fn splitter(mut v: ui.View<Msg>, t: Theme, side: bool, offset: f32, width: f32) {
+    v.row(if side { "edge" } else { "splitter" }, ui.Box { w: fixed(5.0), h: .Fill, justify: .Center, style: clickable(mut v, t, t.page) }) { mut v =>
+        v.rect("line", ui.Box { w: fixed(1.0), h: .Fill, style: surface(mut v, t.edge) })
+    }
+    v.on_drag { e => .Some(.Resize { side, x: e.x - offset, width }) }
+    v.on_input { move event =>
+        if event.kind is .Down { clicks: 2, .. } { .Send(.Resize { side, x: if side { 252.0 } else { width / 2.0 }, width }) }
+        else { .Pass }
+    }
+}
+
+pub fn draw(_id: u64, s: App, mut v: ui.View<Msg>) {
+    let t = theme(s.prefs.light)
+    let width = std.num.max(500.0, v.width())
+    let side = if !s.focus && s.prefs.sidebar { std.num.min(s.prefs.width.to_f32(), width * 0.3) } else { 0.0 }
+    let work = width - (if side > 0.0 { side + 5.0 } else { 0.0 })
+    let split = s.prefs.mode == "Split"
+    let left = if split { (work - 5.0) * s.prefs.split.to_f32() / 100.0 }
+        else if s.focus && s.prefs.mode == "Source" { std.num.min(work, 880.0) } else { work }
+    shortcuts(mut v, s)
+    v.stack("app", ui.Box { h: .Fill, style: surface(mut v, t.page) }) { mut v =>
+        v.row("layout", ui.Box { h: .Fill }) { mut v =>
+            if side > 0.0 {
+                sidebar(mut v, s, t, side)
+                splitter(mut v, t, true, 0.0, width)
+            }
+            v.col("main", ui.Box { h: .Fill }) { mut v =>
+                if !s.focus { header(mut v, s, t, work) }
+                v.row("panes", ui.Box { h: .Fill, justify: .Center }) { mut v =>
+                    if s.prefs.mode != "Preview" { pane(mut v, s, t, true, left) }
+                    if split { splitter(mut v, t, false, width - work, work) }
+                    if s.prefs.mode != "Source" { pane(mut v, s, t, false, if split { work - left - 5.0 } else { work }) }
+                }
+                status(mut v, s, t)
+            }
+        }
+        if s.panel != "" { overlay(mut v, s, t) }
+    }
+}

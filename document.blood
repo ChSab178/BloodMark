@@ -1,0 +1,157 @@
+namespace bloodmark
+
+pub struct Document {
+    path: str = ""
+    body: ui.doc.Document
+    disk: str = ""
+    crlf: bool = false
+    bom: bool = false
+    anchor: u64 = 0
+    caret: u64 = 0
+    top: u64 = 0
+    starts: Vec<u64> = []
+    blocks: Vec<Block> = []
+    words: u64 = 0
+    status: str = ""
+}
+
+pub fn document(path: str, raw: str) -> Document {
+    let bom = raw.starts_with("﻿")
+    let content = if bom { raw[3..raw.len()].clone() } else { raw.clone() }
+    let clean = content.replace("\r\n", "\n")
+    let d = Document {
+        path: path.clone()
+        disk: clean.clone()
+        body: ui.doc.Document.new(move clean, ui.doc.HistoryLimit { edits: 512, bytes: 16777216 })
+        crlf: raw.contains("\r\n")
+        bom
+    }
+    d.index()
+    move d
+}
+
+pub fn count_words(text: str) -> u64 {
+    let words: u64 = 0
+    let inside = false
+    for ch in text.chars() {
+        let yes = std.text.is_alphanumeric(ch)
+        if yes && !inside { words += 1 }
+        inside = yes || (inside && (ch == '\'' || ch == '’'))
+    }
+    words
+}
+
+pub fn Document.index(mut d: Document) {
+    d.starts.clear()
+    d.starts.push(0)
+    let text = d.body.to_str()
+    for i in 0..text.len() {
+        if text.byte(i) == 10 { d.starts.push(i + 1) }
+    }
+    d.words = count_words(text)
+    d.blocks = render(text)
+    d.top = std.num.min(d.top, d.starts.len() - 1)
+}
+
+pub fn Document.dirty(d: Document) -> bool { d.body.text() != d.disk }
+
+pub fn Document.bytes(d: Document, text: str) -> str {
+    let out = if d.bom { "﻿" } else { "" }
+    if d.crlf { out.push(text.replace("\n", "\r\n")) } else { out.push(text) }
+    move out
+}
+
+pub fn Document.line_at(d: Document, pos: u64) -> u64 {
+    let a: u64 = 0
+    let b = d.starts.len()
+    while a + 1 < b {
+        let mid = (a + b) / 2
+        if d.starts[mid] <= pos { a = mid } else { b = mid }
+    }
+    a
+}
+
+pub fn Document.end_at(d: Document, line: u64) -> u64 {
+    if line + 1 < d.starts.len() { d.starts[line + 1] - 1 } else { d.body.len() }
+}
+
+pub fn Document.select(mut d: Document, at: u64, extend: bool = false) {
+    d.caret = ui.doc.boundary(d.body.text(), at, .Before)
+    if !extend { d.anchor = d.caret }
+}
+
+pub fn Document.lo(d: Document) -> u64 { std.num.min(d.anchor, d.caret) }
+pub fn Document.hi(d: Document) -> u64 { std.num.max(d.anchor, d.caret) }
+
+pub fn Document.selected(d: Document) -> str {
+    d.body.text()[d.lo()..d.hi()]
+}
+
+pub fn Document.edit(mut d: Document, move edit: ui.doc.Edit) {
+    let rev = d.body.rev()
+    if d.body.apply(rev, edit) is .Some(delta) {
+        d.select(delta.at + delta.inserted_len)
+        d.status = ""
+        d.index()
+    }
+}
+
+pub fn Document.insert(mut d: Document, text: str) {
+    let selection = ui.doc.Selection { anchor: d.anchor, caret: d.caret }
+    d.edit(.Replace { selection, text: text.clone() })
+}
+
+pub fn Document.wrap(mut d: Document, left: str, right: str) {
+    let start = d.lo() + left.len()
+    let selected = d.selected().clone()
+    d.insert("$left$selected$right")
+    d.select(start)
+    d.select(start + selected.len(), true)
+}
+
+pub fn Document.toggle(mut d: Document, pos: u64) {
+    if pos == 0 || pos + 1 >= d.body.len() { return }
+    let mark = d.body.text()[pos - 1..pos + 2]
+    if mark != "[ ]" && mark != "[x]" && mark != "[X]" { return }
+    let a = d.anchor
+    let b = d.caret
+    d.select(pos)
+    d.select(pos + 1, true)
+    d.insert(if mark == "[ ]" { "x" } else { " " })
+    d.anchor = a
+    d.caret = b
+}
+
+pub fn Document.newline(mut d: Document, lists: bool) {
+    let from = d.starts[d.line_at(d.lo())]
+    let before = d.body.text()[from..d.lo()].clone()
+    let rest = std.text.trim_start(before)
+    let indent = before[0..before.len() - rest.len()].clone()
+    if rest.starts_with("```") && !d.body.text()[d.hi()..d.body.len()].contains("```") {
+        d.insert("\n$indent\n$indent```")
+        d.select(d.caret - 4 - indent.len())
+        return
+    }
+    let prefix = ""
+    if lists {
+        for marker in ["- ", "* ", "+ ", "> "] {
+            if rest.starts_with(marker) { prefix = marker.clone() }
+        }
+        let i: u64 = 0
+        while i < rest.len() && std.text.is_ascii_digit(rest.byte(i)) { i += 1 }
+        if i > 0 && i < 12 && (rest.find(". ") ?? 0) == i {
+            let n = std.num.parse_u64(rest[0..i]) ?? 0
+            prefix = "${n + 1}. "
+        }
+        if prefix.len() == 2 && (rest.starts_with("$prefix[x] ") || rest.starts_with("$prefix[X] ") || rest.starts_with("$prefix[ ] ")) {
+            prefix.push("[ ] ")
+        }
+        if prefix != "" && rest.trim().len() + 1 == prefix.len() {
+            d.anchor = from
+            d.insert(indent)
+            return
+        }
+    }
+    d.insert("\n$indent$prefix")
+}
+

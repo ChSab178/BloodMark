@@ -1,0 +1,73 @@
+namespace bloodmark
+
+@derive(Copy)
+pub struct Range { lo: u64, hi: u64 }
+
+@derive(Copy)
+pub struct Search {
+    exact: bool = true
+    whole: bool = false
+    selection: bool = false
+    scope: Range = Range { lo: 0, hi: 0 }
+}
+
+pub fn word_at(text: str, at: u64) -> bool {
+    if at >= text.len() { return false }
+    let c = std.text.decode_char(text, at).c
+    c == '_' || std.text.is_alphanumeric(c)
+}
+
+pub fn matches(text: str, needle: str, search: Search) -> Vec<Range> {
+    let out: Vec<Range> = []
+    if needle == "" { return move out }
+    let at = if search.selection { search.scope.lo } else { 0 }
+    let limit = if search.selection { std.num.min(text.len(), search.scope.hi) } else { text.len() }
+    while at < limit {
+        let hit = if search.exact { text.find_from(needle, at) ?? limit } else { std.text.find_fold_from(text, needle, at) ?? limit }
+        if hit >= limit { break }
+        let end = hit + needle.len()
+        if !search.exact {
+            end = hit
+            for _ in needle.chars() {
+                if end >= text.len() { break }
+                end += std.text.decode_char(text, end).len
+            }
+        }
+        if end > limit || end <= hit { break }
+        at = end
+        if search.whole && ((hit > 0 && word_at(text, text.floor_char_boundary(hit - 1))) || word_at(text, end)) { continue }
+        out.push(Range { lo: hit, hi: end })
+    }
+    move out
+}
+
+pub fn Document.find_next(mut d: Document, needle: str, reverse: bool, search: Search = Search {}) -> bool {
+    let hits = matches(d.body.to_str(), needle, search)
+    if hits.is_empty() { return false }
+    let hit = if reverse { hits[hits.len()-1] } else { hits[0] }
+    for r in hits {
+        if reverse && r.lo < d.lo() { hit = r }
+        if !reverse && r.lo >= d.hi() { hit = r; break }
+    }
+    d.select(hit.lo)
+    d.select(hit.hi, true)
+    d.top = d.line_at(hit.lo)
+    true
+}
+
+pub fn Document.replace_all(mut d: Document, needle: str, value: str, search: Search = Search {}) {
+    let text = d.body.to_str()
+    let hits = matches(text, needle, search)
+    if hits.is_empty() { return }
+    let changed = ""
+    let at: u64 = 0
+    for hit in hits {
+        changed.push(text[at..hit.lo])
+        changed.push(value)
+        at = hit.hi
+    }
+    changed.push(text[at..text.len()])
+    d.anchor = 0
+    d.caret = text.len()
+    d.insert(changed)
+}

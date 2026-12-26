@@ -1,0 +1,11 @@
+error: native link failed for bloodmark.main -> mac
+/tmp/bm-native/pkg/ui/linux/wayland_stubs.c: clang exited 1
+In file included from /tmp/bm-native/pkg/ui/linux/wayland_stubs.c:3:
+In file included from /usr/bin/../lib/clang/23/include/stdint.h:56:
+In file included from /usr/include/stdint.h:26:
+In file included from /usr/include/bits/libc-header-start.h:33:
+In file included from /usr/include/features.h:564:
+/usr/include/gnu/stubs.h:7:11: fatal error: 'gnu/stubs-32.h' file not found
+    7 | # include <gnu/stubs-32.h>
+      |           ^~~~~~~~~~~~~~~~
+1 error generated.

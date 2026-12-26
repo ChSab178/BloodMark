@@ -1,0 +1,97 @@
+name: Native
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Include experimental platforms and benchmarks
+        type: boolean
+        default: true
+  push:
+    branches: [main, development/native-editor]
+    paths: ['**.blood','scripts/**','assets/**','vendor/**','.github/workflows/native.yml']
+  pull_request:
+    paths: ['**.blood','scripts/**','assets/**','vendor/**','.github/workflows/native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  native:
+    if: github.event.repository.private == false
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.full && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","windows-2025"]' || '["ubuntu-24.04"]') }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          key: blood-native-0.0.23-v29.0.1.1-${{ matrix.runner }}
+          path: |
+            build/download
+            build/deps/*.zip
+      - name: Install pinned compiler
+        shell: bash
+        run: |
+          set -eu
+          case "${{ matrix.runner }}" in
+            ubuntu-24.04) file=linux-x86_64.tar.gz; hash=22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a ;;
+            ubuntu-24.04-arm) file=linux-arm64.tar.gz; hash=d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e ;;
+            macos-15) file=macos-arm64.tar.gz; hash=f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355 ;;
+            windows-2025) file=windows-x86_64.zip; hash=5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc ;;
+          esac
+          mkdir -p build/download build/toolchain
+          f="build/download/$file"
+          test -f "$f" || curl -fsSL --retry 2 "https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-$file" -o "$f"
+          if command -v sha256sum >/dev/null; then echo "$hash  $f" | sha256sum -c -; else echo "$hash  $f" | shasum -a 256 -c -; fi
+          if [[ $file == *.zip ]]; then
+            unzip -q "$f" -d build/toolchain
+            cygpath -w "$(dirname "$(find "$PWD/build/toolchain" -iname blood.exe | head -1)")" >> "$GITHUB_PATH"
+          else
+            tar -C build/toolchain -xzf "$f"
+            dirname "$(find "$PWD/build/toolchain" -type f -name blood | head -1)" >> "$GITHUB_PATH"
+          fi
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y clang-19 lld-19 libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libharfbuzz-dev libfreetype-dev libfontconfig1-dev libvulkan1 mesa-vulkan-drivers xvfb xauth xdotool imagemagick libdbus-1-dev time
+          echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
+          scripts/renderer.sh
+      - if: runner.os == 'Linux'
+        run: |
+          blood --version
+          scripts/offline.sh test 2>&1 | tee build/tests.log
+          scripts/offline.sh check
+          scripts/offline.sh dev
+          scripts/offline.sh release
+          BLOODMARK_BIN=build/linux-$(uname -m)/bloodmark scripts/virtual-display.sh
+          if [[ "${{ inputs.full }}" = true ]]; then benchmarks/run.sh ci --quick; fi
+          tar -czf build/linux.tar.gz -C build linux-$(uname -m)
+      - if: runner.os == 'macOS'
+        run: scripts/package-macos.sh 2>&1 | tee build/tests.log
+        shell: bash
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          clang --version
+          lld-link --version
+          ./scripts/package.ps1 2>&1 | Tee-Object build/tests.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Native-${{ matrix.runner }}
+          retention-days: 1
+          path: |
+            build/tests.log
+            build/*.zip
+            build/*.dmg
+            build/linux.tar.gz
+            verification/ci.json
