@@ -66,6 +66,7 @@ pub fn main() -> u8 {
 
 pub fn run(session: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost, ui.desktop.Host } {
     let s = App {}
+    s.client_frame = std.os.linux() && (std.sys.Env.var("WAYLAND_DISPLAY") ?? "") != ""
     load_session(mut s, session)
     let args = std.os.args()
     for arg in args {

@@ -1,0 +1,93 @@
+--- a/pkg/ui/host/abi.blood
++++ b/pkg/ui/host/abi.blood
+@@ -427,6 +427,7 @@
+     /// also block keyboard/drag delivery to covered hosted sibling views) and `rects[blocking_len..]`
+     /// are interactive non-blocking overlay hits. Rejects `blocking_len > rects.len`.
+     fn set_overlay_hits(host: u64, rects: [ui.engine.ClipRect], blocking_len: u64) -> u64 = "blood_ui_set_overlay_hits"
++    fn frame_action(host: u64, action: u64) -> u64 = "blood_ui_frame_action"
+     fn toggle_fullscreen(host: u64) -> u64 = "blood_ui_toggle_fullscreen"
+     fn post_event(host: u64, kind: u64, mods: u64, a: i64, b: i64) -> u64 = "blood_ui_post_event"
+     fn poll(host: u64, wait_ms: u64, mut ev: [ui.engine.HostEvent]) -> u64 = "blood_ui_poll"
+--- a/pkg/ui/linux/shell_linux.h
++++ b/pkg/ui/linux/shell_linux.h
+@@ -182,6 +182,8 @@
+     bool                  configured;
+     int32_t               pending_w, pending_h;
+     bool                  pending_full;
++    bool                  maximized, server_frame;
++    uint32_t              move_serial;
+     bool                  acked_full; // the last acked configure was fullscreen
+     double                ptr_x, ptr_y;
+     bool                  axis_fine;
+--- a/pkg/ui/linux/wayland_linux.c
++++ b/pkg/ui/linux/wayland_linux.c
+@@ -575,6 +575,7 @@
+     if (state == WL_POINTER_BUTTON_STATE_PRESSED) wl_clip_set_serial(s, ser);
+     if (button == 0x110u) {
+         s->ptr_down = state == WL_POINTER_BUTTON_STATE_PRESSED;
++        s->move_serial = s->ptr_down ? ser : 0;
+         push_point(s, s->ptr_down ? EV_DOWN : EV_UP, xkb_mods(s->xkb_st), s->ptr_x, s->ptr_y);
+     }
+ }
+@@ -722,9 +723,11 @@
+     LinuxShell *s = d;
+     s->pending_w = w;
+     s->pending_h = h;
++    s->maximized = false;
+     s->pending_full = false;
+     const uint32_t *st;
+     wl_array_for_each(st, states) {
++        if (*st == XDG_TOPLEVEL_STATE_MAXIMIZED) s->maximized = true;
+         if (*st == XDG_TOPLEVEL_STATE_FULLSCREEN) s->pending_full = true;
+     }
+ }
+@@ -840,7 +843,7 @@
+ };
+ #endif
+
+-static void deco_configure(void *d, struct zxdg_toplevel_decoration_v1 *deco, uint32_t mode) { (void)d; (void)deco; (void)mode; }
++static void deco_configure(void *d, struct zxdg_toplevel_decoration_v1 *deco, uint32_t mode) { (void)deco; ((LinuxShell *)d)->server_frame = mode == ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE; }
+ static const struct zxdg_toplevel_decoration_v1_listener deco_l = { .configure = deco_configure };
+
+ static void layer_configure(void *data, struct zwlr_layer_surface_v1 *surface,
+--- a/pkg/ui/linux/shell_linux.c
++++ b/pkg/ui/linux/shell_linux.c
+@@ -1755,6 +1755,23 @@
+     return 1;
+ }
+
++// Query client chrome (1 normal, 2 maximized) or issue a compositor request.
++uint64_t blood_ui_frame_action(uint64_t host, uint64_t action) {
++    BORROW_SHELL(s, host);
++    if (!s || s->dead || s->kind != UI_SURFACE_WAYLAND || !s->xdg_top || s->server_frame) return 0;
++    if (action == 1) xdg_toplevel_set_minimized(s->xdg_top);
++    if (action == 2) {
++        if (s->maximized) xdg_toplevel_unset_maximized(s->xdg_top);
++        else xdg_toplevel_set_maximized(s->xdg_top);
++    }
++    if (action == 3 && s->wl_seat && s->move_serial) {
++        xdg_toplevel_move(s->xdg_top, s->wl_seat, s->move_serial);
++        s->move_serial = 0;
++    }
++    if (action) (void)wl_display_flush(s->wl_dpy);
++    return s->maximized ? 2 : 1;
++}
++
+ uint64_t blood_linux_toggle_fullscreen(uint64_t host) {
+     BORROW_SHELL(s, host);
+     return s ? toggle_fullscreen(s) : 0;
+--- a/app/main.blood
++++ b/app/main.blood
+@@ -108,6 +108,12 @@
+         })
+         if r.has_open_error(1) { return 2 }
+         if r.is_open(1) { opened = true; s.handle = r.window_handle(1) }
++        if more && s.handle != 0 {
++            let frame = ui.WindowHost.frame_action(s.handle,s.frame_action)
++            s.frame_action = 0
++            s.client_frame = frame != 0
++            s.maximized = frame == 2
++        }
+         if s.handle != 0 && scale != s.themes.prefs.scale {
+             scale = s.themes.prefs.scale
+             let _ = ui.WindowHost.set_ui_scale(s.handle,scale * 10)

@@ -424,3 +424,39 @@ test "document menu opens from the keyboard and preserves the active edit" {
         }
     }
 }
+
+test "client window controls dispatch and preserve unsaved edits" {
+    provide { std.sys.Host, ui.WindowHost, ui.desktop.DesktopSys } {
+        provide { ui.desktop.Host.Live } {
+            let s = App { client_frame: true }
+            s.doc.insert("draft")
+            let sh = ui.FakeShell {}
+            let header = ui.key("app").child("layout").child("main").child("header")
+            for action in ["Minimize","Maximize","Restore","Close window"] {
+                s.maximized = action == "Restore"
+                s.frame_action = 0
+                let scene = ui.Scene.open<Msg>(4096,800.0,520.0)
+                let id = header.child(action)
+                let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                assert scene.rect_of(id) is .Some(_)
+                let r = scene.rect_of(id) ?? ui.Rect.zero()
+                let x = r.x + r.w / 2.0
+                let y = r.y + r.h / 2.0
+                let events: Vec<ui.Input> = [.Down { x, y }, .Up { x, y }]
+                for event in events {
+                    scene.input_with(mut s, event, { app, mut v => draw(1, app, mut v) }, { mut app, move msg, move c =>
+                        update(mut app, move msg, mut c)
+                        move c
+                    })
+                    let _ = scene.step_outline_with(s, mut sh, ui.OutlineText {}, { app, mut v => draw(1, app, mut v) })
+                }
+                assert x < 800.0
+                if action == "Minimize" { assert s.frame_action == 1 }
+                if action == "Maximize" || action == "Restore" { assert s.frame_action == 2 }
+            }
+            assert s.panel == "Confirm quit"
+            assert !s.quit
+            assert s.doc.body.text() == "draft"
+        }
+    }
+}

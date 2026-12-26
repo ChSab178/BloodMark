@@ -94,16 +94,28 @@ pub fn header(mut v: ui.View<Msg>, s: App, t: Theme, width: f32) {
         tool(mut v, t, "Sidebar")
         tool(mut v, t, "Back", false, !s.back.is_empty())
         tool(mut v, t, "Forward", false, !s.forward.is_empty())
-        if width > 690.0 && parent(s.doc.path) != "" {
+        if width > (if s.client_frame { 820.0 } else { 690.0 }) && parent(s.doc.path) != "" {
             label(mut v, "directory", "${name(parent(s.doc.path))}   /  ", t.muted)
         }
         let st = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_MEDIUM), color: .Some(t.header_fg) })
         v.text_box("filename", name(s.doc.path), .Fill, fixed(21.0), st)
         v.on_click(.Do("Documents"))
+        if s.client_frame {
+            v.on_input { move e =>
+                if e.kind is .Down { clicks: 2, .. } { .Send(.Do("Maximize")) } else { .Pass }
+            }
+            v.on_drag { e => if e.kind is .Move { .Some(.Do("Move window")) } else { .None } }
+        }
         if s.doc.dirty() { v.rect("modified", ui.Box { w: fixed(6.0), h: fixed(6.0), style: surface(mut v, t.accent) }) }
         for action in ["Source", "Split", "Preview"] { tool(mut v, t, action, s.prefs.mode == action) }
         tool(mut v, t, "Export")
         tool(mut v, t, "Commands")
+        if s.client_frame {
+            v.rect("frameEdge", ui.Box { w: fixed(1.0), h: fixed(22.0), style: surface(mut v,t.edge) })
+            tool(mut v,t,"Minimize")
+            tool(mut v,t,if s.maximized { "Restore" } else { "Maximize" })
+            tool(mut v,t,"Close window")
+        }
     }
     divider(mut v, t, "headerEdge")
 }

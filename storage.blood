@@ -64,6 +64,9 @@ pub struct App {
     focus: bool = false
     generation: u64 = 0
     handle: u64 = 0
+    client_frame: bool = false
+    maximized: bool = false
+    frame_action: u64 = 0
     warning: str = ""
     dragging: bool = false
     quit: bool = false

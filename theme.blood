@@ -182,6 +182,16 @@ pub fn icon(mut v: ui.View<Msg>, key: str, kind: str, ink: ui.Color) {
         if kind == "Quick open" { c.arc(ui.canvas.Pt { x: 9.0, y: 9.0 }, 6.5, 0.0, 6.28, pen) }
         if kind == "Recent" || kind == "Settings" || kind == "Toggle theme" { c.arc(middle, 8.0, 0.0, 6.28, pen) }
         if kind == "Settings" || kind == "Preview" { c.arc(middle, 3.0, 0.0, 6.28, pen) }
+        if kind == "Minimize" { path(mut c, ink, [5.0, 11.0, 17.0, 11.0]) }
+        if kind == "Maximize" { path(mut c, ink, [5.0,5.0,17.0,5.0,17.0,17.0,5.0,17.0,5.0,5.0]) }
+        if kind == "Restore" {
+            path(mut c, ink, [5.0,8.0,14.0,8.0,14.0,17.0,5.0,17.0,5.0,8.0])
+            path(mut c, ink, [8.0,6.0,8.0,5.0,17.0,5.0,17.0,14.0,16.0,14.0])
+        }
+        if kind == "Close window" {
+            path(mut c,ink,[5.5,5.5,16.5,16.5])
+            path(mut c,ink,[5.5,16.5,16.5,5.5])
+        }
         if kind == "Commands" {
             for i in 0..3 { c.arc(ui.canvas.Pt { x: 4.0 + i.to_f32() * 7.0, y: 11.0 }, 1.0, 0.0, 6.28, pen) }
         }

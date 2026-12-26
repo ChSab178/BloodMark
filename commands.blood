@@ -122,6 +122,11 @@ pub fn do_path(mut s: App) needs { std.sys.Fs } {
 }
 
 pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, ui.desktop.Host, ui.WindowHost, std.sys.Process } {
+    if s.client_frame {
+        if action == "Minimize" { s.frame_action = 1; return }
+        if action == "Maximize" || action == "Restore" { s.frame_action = 2; return }
+        if action == "Move window" { s.frame_action = 3; return }
+    }
     if action == "Copy text" || action == "Export text" || action == "Preview" || action == "Split" { s.doc.redraw_preview() }
     let path = s.doc.path.clone()
     if action == "Escape" || action == "Cancel" {
@@ -224,10 +229,10 @@ pub fn command(mut s: App, action: str, mut cmds: ui.Cmds<Msg>) needs { std.sys.
         s.doc = s.others.pop() ?? document("", "")
         s.generation += 1
     }
-    else if action == "Quit" || action == "Quit and keep drafts" {
+    else if action == "Quit" || action == "Quit and keep drafts" || action == "Close window" {
         let dirty = s.doc.dirty()
         for d in s.others { dirty = dirty || d.dirty() }
-        if dirty && action == "Quit" { panel(mut s, "Confirm quit"); return }
+        if dirty && action != "Quit and keep drafts" { panel(mut s, "Confirm quit"); return }
         persist(mut s)
         if !dirty || (s.session != "" && s.warning == "") { s.quit = true }
         else { s.warning = "Save unsaved files before quitting" }

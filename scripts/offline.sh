@@ -13,6 +13,9 @@ tar -C "$temp/src" -xzf vendor/blood-0.0.23-src.tar.gz
 cp vendor/shaders.metallib "$temp/src/pkg/ui/mac/"
 cp ./*.blood "$temp/src/app/"
 sed 's/, source: .Blood//g;s/, allow_callbacks: \["blood_ui_live_relayout_cb"\]//' package.blood > "$temp/src/app/package.blood"
+if [ "$(uname -s)" = Linux ]; then
+    (cd "$temp/src" && git apply --no-index "$base/packaging/wayland.patch")
+fi
 cd "$temp/src/app"
 mkdir -p "$base/build"
 export BLOOD_DB="$base/build/offline-db"

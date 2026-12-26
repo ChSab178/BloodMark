@@ -1,6 +1,6 @@
 Name: bloodmark
 Version: 0.1.0
-Release: 1
+Release: 2
 Summary: Native local Markdown editor
 License: LicenseRef-Bloodmark-Development AND MIT AND OFL-1.1
 ExclusiveArch: x86_64
